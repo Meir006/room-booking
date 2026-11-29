@@ -1,0 +1,16 @@
+# virtual environment
+.venv/
+venv/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# test and tool caches
+.pytest_cache/
+
+# local database (created on first run, reseeded when deleted)
+uni.db
+
+# local secrets
+.env
