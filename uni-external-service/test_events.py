@@ -4,18 +4,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from database import Base, get_db
+from events import StudentLoggedIn
 from main import (
     app,
-    Base,
-    get_db,
-    Student,
-    hash_password,
     event_bus,
     login_audit_consumer,
     LoginAuditRecord,
     ProcessedEvent,
 )
-from events import StudentLoggedIn
+from models import Student
+from security import hash_password
 
 
 SQLALCHEMY_TEST_URL = "sqlite:///:memory:"

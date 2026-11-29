@@ -42,9 +42,3 @@ application-local.properties
 # macOS
 .DS_Store
 **/ .DS_Store
-
-# Unnecessary python and environmrnt files
-/uni-external-service/uni.db 
-/uni-external-service/.venv
-/uni-external-service/__pycache__
-/uni-external-service/.pytest_cache
