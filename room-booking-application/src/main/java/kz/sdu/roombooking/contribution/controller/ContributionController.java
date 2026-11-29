@@ -1,29 +1,28 @@
 package kz.sdu.roombooking.contribution.controller;
 
 import jakarta.servlet.http.HttpSession;
-import kz.sdu.roombooking.contribution.model.ContributionRequest;
 import kz.sdu.roombooking.contribution.service.ContributionService;
 import kz.sdu.roombooking.exception.UnauthenticatedException;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
-@RestController
+@Controller
 @RequestMapping("/contribution")
 @RequiredArgsConstructor
 public class ContributionController {
     private final ContributionService contributionService;
 
     @GetMapping
-    public List<ContributionRequest> getContributionRequests(HttpSession session) {
+    public String getContributionRequests(HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
 
         if (userId == null) {
             throw new UnauthenticatedException();
         }
 
-        return contributionService.getContributionRequests(userId);
+        return "contribution";
     }
 
     @PostMapping("/{id}/accept")
