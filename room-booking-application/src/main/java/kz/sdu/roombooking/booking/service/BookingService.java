@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BookingService {
     private static final int PAGE_SIZE = 6;
-    private static final int REQUIRED_CONTRIBUTIONS = 5;
+    public static final int REQUIRED_CONTRIBUTIONS = 5;
 
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;

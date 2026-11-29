@@ -2,23 +2,26 @@ package kz.sdu.roombooking.contribution.model;
 
 import jakarta.persistence.*;
 import kz.sdu.roombooking.booking.model.BookingRequest;
-import kz.sdu.roombooking.exception.ConflictException;
+import kz.sdu.roombooking.booking.model.BookingStatus;
+import kz.sdu.roombooking.exception.ContributionClosedException;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
 @Table(name = "contribution_requests",
-        uniqueConstraints = {@UniqueConstraint(name = "sender_uc",
-        columnNames = {"booking_request_id","receiverId"})})
+        uniqueConstraints = {@UniqueConstraint(name = "uq_contribution_booking_receiver",
+        columnNames = {"booking_request_id", "receiverId"})})
 @Getter
 @Setter
 @NoArgsConstructor
 public class ContributionRequest {
+
+    public static final int MESSAGE_MAX_LENGTH = 500;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_request_id", nullable = false)
@@ -30,7 +33,7 @@ public class ContributionRequest {
     @Column(nullable = false)
     private Long receiverId;
 
-    @Column(length = 500)
+    @Column(length = MESSAGE_MAX_LENGTH)
     private String message;
 
     @Enumerated(EnumType.STRING)
@@ -57,10 +60,16 @@ public class ContributionRequest {
         return receiverId.equals(userId);
     }
 
-    private void requirePending() {
-        if (status != ContributionStatus.PENDING) {
-            throw new ConflictException("Contribution request is already processed");
-        }
+    // used by the status page to decide whether to show the buttons
+    public boolean isActionable() {
+        return status == ContributionStatus.PENDING
+                && bookingRequest.getStatus() == BookingStatus.PENDING;
     }
 
+    private void requirePending() {
+        if (status != ContributionStatus.PENDING) {
+            throw new ContributionClosedException(id,
+                    "This contribution request was already " + status.name().toLowerCase() + ".");
+        }
+    }
 }

@@ -1,61 +1,106 @@
 package kz.sdu.roombooking.contribution.service;
 
-import kz.sdu.roombooking.booking.model.BookingRequest;
-import kz.sdu.roombooking.booking.service.BookingService;
-import kz.sdu.roombooking.contribution.model.ContributionRequest;
-import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
-import kz.sdu.roombooking.exception.ResourceNotFoundException;
-import kz.sdu.roombooking.exception.UnauthenticatedException;
-import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import kz.sdu.roombooking.booking.model.BookingRequest;
+import kz.sdu.roombooking.booking.model.BookingStatus;
+import kz.sdu.roombooking.booking.service.BookingService;
+import kz.sdu.roombooking.contribution.model.ContributionRequest;
+import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
+import kz.sdu.roombooking.exception.ContributionClosedException;
+import kz.sdu.roombooking.exception.ContributionNotAllowedException;
+import kz.sdu.roombooking.exception.ResourceNotFoundException;
+import kz.sdu.roombooking.exception.UnauthenticatedException;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ContributionService {
+    private static final int PAGE_SIZE = 6;
+
     private final ContributionRequestRepository contributionRequestRepository;
     private final BookingService bookingService;
 
-
     @Transactional(readOnly = true)
-    public List<ContributionRequest> getContributionRequests(Long userId) {
-        return contributionRequestRepository.findAllByReceiverId(userId);
-    }
+    public Page<ContributionRequest> loadContributionPage(Long userId, int page) {
+        requireUserId(userId);
 
-    @Transactional
-    public void accept(Long contributionId, Long userId) {
-        ContributionRequest request = getForReceiver(contributionId, userId);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
 
-        request.accept();
-        bookingService.addContribution(request.getBookingRequest().getId());
-    }
-
-    @Transactional
-    public void decline(Long contributionId, Long userId) {
-        getForReceiver(contributionId, userId).decline();
-    }
-
-    private ContributionRequest getForReceiver(Long contributionId, Long userId) {
-        ContributionRequest request = contributionRequestRepository.findById(contributionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Contribution request not found: " + contributionId));
-
-        if (!request.isReceivedBy(userId)) {
-            throw new ResourceNotFoundException("Contribution request not found: " + contributionId);
-        }
-        return request;
+        return contributionRequestRepository.findAllByReceiverId(userId, pageable);
     }
 
     @Transactional
     public ContributionRequest sendRequest(Long bookingRequestId, Long senderId,
                                            Long receiverId, String message) {
         requireUserId(senderId);
-        requireUserId(receiverId);
 
+        // also checks that the booking request belongs to the sender
         BookingRequest bookingRequest = bookingService.bookingStatus(bookingRequestId, senderId);
 
-        return contributionRequestRepository.save(new ContributionRequest(bookingRequest, senderId, receiverId, message));
+        if (bookingRequest.getStatus() != BookingStatus.PENDING) {
+            throw new ContributionNotAllowedException(bookingRequestId, "This booking request is no longer open.");
+        }
+        if (receiverId.equals(senderId)) {
+            throw new ContributionNotAllowedException(bookingRequestId, "You cannot ask yourself to contribute.");
+        }
+        if (contributionRequestRepository.existsByBookingRequestIdAndReceiverId(bookingRequestId, receiverId)) {
+            throw new ContributionNotAllowedException(bookingRequestId, "You already asked this student.");
+        }
+
+        String text = message == null ? "" : message.strip();
+        if (text.isEmpty() || text.length() > ContributionRequest.MESSAGE_MAX_LENGTH) {
+            throw new ContributionNotAllowedException(bookingRequestId,
+                    "The message must be between 1 and " + ContributionRequest.MESSAGE_MAX_LENGTH + " characters.");
+        }
+
+        // TODO: check that receiverId is a real student once the university integration is in
+        return contributionRequestRepository.save(new ContributionRequest(bookingRequest, senderId, receiverId, text));
+    }
+
+    @Transactional(readOnly = true)
+    public ContributionRequest contributionStatus(Long contributionId, Long userId) {
+        requireUserId(userId);
+
+        return getForReceiver(contributionId, userId);
+    }
+
+    @Transactional
+    public void accept(Long contributionId, Long userId) {
+        requireUserId(userId);
+
+        ContributionRequest contribution = getForReceiver(contributionId, userId);
+        BookingRequest bookingRequest = contribution.getBookingRequest();
+
+        if (bookingRequest.getStatus() != BookingStatus.PENDING) {
+            throw new ContributionClosedException(contributionId, "This booking request is no longer open.");
+        }
+
+        contribution.accept();
+        bookingService.addContribution(bookingRequest.getId());
+    }
+
+    @Transactional
+    public void decline(Long contributionId, Long userId) {
+        requireUserId(userId);
+
+        getForReceiver(contributionId, userId).decline();
+    }
+
+    private ContributionRequest getForReceiver(Long contributionId, Long userId) {
+        ContributionRequest contribution = contributionRequestRepository.findWithBookingById(contributionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contribution request not found: " + contributionId));
+
+        if (!contribution.isReceivedBy(userId)) {
+            throw new ResourceNotFoundException("Contribution request not found: " + contributionId);
+        }
+
+        return contribution;
     }
 
     private void requireUserId(Long userId) {
@@ -63,5 +108,4 @@ public class ContributionService {
             throw new UnauthenticatedException();
         }
     }
-
 }

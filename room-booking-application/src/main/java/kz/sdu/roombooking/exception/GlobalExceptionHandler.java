@@ -29,14 +29,27 @@ public class GlobalExceptionHandler {
         return "redirect:/"; // 404 page later
     } 
 
-    // Slot taken, lost a race, or the DB constraint fired
-    @ExceptionHandler({
-            ConflictException.class,
-            ObjectOptimisticLockingFailureException.class,
-            DataIntegrityViolationException.class
-    })
-    public String handleConflict(Exception ex, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("error", "That slot is no longer available. Please choose another.");
+    @ExceptionHandler(ContributionClosedException.class)
+    public String handleContributionClosed(ContributionClosedException ex, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/contribution/" + ex.getContributionId();
+    }
+
+    @ExceptionHandler(ContributionNotAllowedException.class)
+    public String handleContributionNotAllowed(ContributionNotAllowedException ex, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/booking/" + ex.getBookingRequestId();
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public String handleConflict(ConflictException ex, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/booking";
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class, DataIntegrityViolationException.class})
+    public String handleConcurrentChange(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("error", "The data was changed by someone else. Please try again.");
         return "redirect:/";
     }
 
