@@ -42,7 +42,8 @@
 
             <h1>Contribution requests</h1>
 
-            <form th:action="@{/booking/{id}/contributions(id=${request.id})}" method="post">
+            <form th:action="@{/contribution/send}" method="post">
+                <input type="hidden" name="bookingRequestId" th:value="${request.id}">
 
                 <div class="stInputField">
                     <label for="receiverId" class="stText">Recipient:</label>

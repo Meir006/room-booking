@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom Booking</title>
+    <link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header>
+        <h1>Classroom Booking</h1>
+        <hr>
+        <div id="pageName">
+            <h2 class="pageName">Contribution Request</h2>
+        </div>
+    </header>
+
+    <div th:replace="~{fragments/id :: userInfo}"></div>
+
+    <main id="statusBody">
+        <div th:replace="~{fragments/messages :: messages}"></div>
+        <!-- do smth with messgs -->
+
+        <section class="status">
+            <h1 th:text="'Contribution Request #' + ${contribution.id}">Contribution Request #</h1>
+
+            <div class="contStatusInfo">
+                <div class="contRow">
+                    <p>Date:&nbsp;<span th:text="${contribution.bookingRequest.roomSlot.date}"></span></p>
+                    <p>Room:&nbsp;<span th:text="${contribution.bookingRequest.roomSlot.room}"></span></p>
+                </div>
+
+                <div class="contRow">
+                    <p>Time:&nbsp;<span th:text="${contribution.bookingRequest.roomSlot.startTime} + ' - ' + ${contribution.bookingRequest.roomSlot.endTime}"></span></p>
+                    <p>From:&nbsp;<span th:text="${contribution.senderId}"></span></p>
+                </div>
+
+                <div class="contRow">
+                    <p>Your response:&nbsp;<span th:text="${contribution.status}"></span></p>
+                    <p>Booking status:&nbsp;<span th:text="${contribution.bookingRequest.status}"></span></p>
+                </div>
+
+                <div class="contRow">
+                    <p>Contributions:&nbsp;<span th:text="${contribution.bookingRequest.contributions}"></span>&nbsp;/&nbsp;<span th:text="${required}"></span></p>
+                </div>
+
+                <div class="contRow">
+                    <p>Message:&nbsp;<span th:text="${contribution.message}"></span></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="status statusRequest">
+            <div th:if="${contribution.actionable}">
+                <form th:action="@{/contribution/{id}/accept(id=${contribution.id})}" method="post">
+                    <button type="submit">Accept</button>
+                </form>
+                <form th:action="@{/contribution/{id}/decline(id=${contribution.id})}" method="post">
+                    <button type="submit">Decline</button>
+                </form>
+            </div>
+
+            <p th:if="${contribution.active}">
+                You are contributing to this booking. Other requests are on hold until it is approved or rejected.
+            </p>
+
+            <a th:unless="${contribution.active}" th:href="@{/contribution}">Back to all requests</a>
+        </section>
+    </main>
+</body>
+</html>
