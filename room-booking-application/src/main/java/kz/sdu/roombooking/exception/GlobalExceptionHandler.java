@@ -34,23 +34,43 @@ public class GlobalExceptionHandler {
         return "redirect:/"; // 404 page later
     }
 
-    // Slot taken, lost a race, or the DB constraint fired
-    @ExceptionHandler({
-            ConflictException.class,
-            ObjectOptimisticLockingFailureException.class,
-            DataIntegrityViolationException.class
-    })
-    public String handleConflict(Exception ex, RedirectAttributes redirectAttributes) {
-        log.warn("Booking conflict ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
-        redirectAttributes.addFlashAttribute("error", "That slot is no longer available. Please choose another.");
+      @ExceptionHandler(ContributionClosedException.class)
+    public String handleContributionClosed(ContributionClosedException ex, RedirectAttributes redirectAttributes) {
+        log.warn("Contribution {} is closed: {}", ex.getContributionId(), ex.getMessage());
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/contribution/" + ex.getContributionId();
+    }
+
+    @ExceptionHandler(ContributionNotAllowedException.class)
+    public String handleContributionNotAllowed(ContributionNotAllowedException ex, RedirectAttributes redirectAttributes) {
+        log.warn("Contribution not allowed for booking {}: {}", ex.getBookingRequestId(), ex.getMessage());
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/booking/" + ex.getBookingRequestId();
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public String handleConflict(ConflictException ex, RedirectAttributes redirectAttributes) {
+        log.warn("Booking conflict: {}", ex.getMessage());
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/booking";
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class, DataIntegrityViolationException.class})
+    public String handleConcurrentChange(Exception ex, RedirectAttributes redirectAttributes) {
+        log.warn("Concurrent change ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
+        redirectAttributes.addFlashAttribute("error", "The data was changed by someone else. Please try again.");
         return "redirect:/";
+    }
+
+    @ExceptionHandler(ActiveContributionExistsException.class)
+    public String handleActiveContribution(ActiveContributionExistsException ex) {
+        log.warn("Active contribution already exists: {}", ex.getContributionId());
+        return "redirect:/contribution/" + ex.getContributionId();
     }
 
     @ExceptionHandler(Exception.class)
-    public String handleUnexpected(Exception ex){
+    public String handleUnexpected(Exception ex) {
         log.error("Unexpected exception", ex);
         return "redirect:/";
     }
-
-
 }
