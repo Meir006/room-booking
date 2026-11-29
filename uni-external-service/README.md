@@ -27,7 +27,8 @@ Run it from this folder. On the first start it creates `uni.db` and fills it wit
 | `models.py` | database tables (students, rooms, class meetings, enrollments) |
 | `database.py` | database connection |
 | `timetable.py` | turns weekly classes into dated taken times |
-| `seed.py` | mock rooms, classes and students |
+| `seed_data.py` | mock rooms, classes and students |
+|`seed.py` | fills database with data from seed_data.py |
 | `events.py` | login audit event and consumer |
 | `security.py` | password hashing |
 
