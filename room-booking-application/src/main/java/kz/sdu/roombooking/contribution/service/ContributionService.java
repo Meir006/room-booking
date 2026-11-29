@@ -7,11 +7,13 @@ import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
 import kz.sdu.roombooking.exception.UnauthenticatedException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ContributionService {
@@ -30,11 +32,14 @@ public class ContributionService {
 
         request.accept();
         bookingService.addContribution(request.getBookingRequest().getId());
+        log.info("User {} accepted contribution {}",userId , contributionId);
     }
 
     @Transactional
     public void decline(Long contributionId, Long userId) {
+
         getForReceiver(contributionId, userId).decline();
+        log.info("User {} declined contribution {}",userId , contributionId);
     }
 
     private ContributionRequest getForReceiver(Long contributionId, Long userId) {
@@ -42,6 +47,7 @@ public class ContributionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Contribution request not found: " + contributionId));
 
         if (!request.isReceivedBy(userId)) {
+            log.warn("User {} tried to access contribution {} addressed to another person", userId , contributionId);
             throw new ResourceNotFoundException("Contribution request not found: " + contributionId);
         }
         return request;
@@ -55,7 +61,11 @@ public class ContributionService {
 
         BookingRequest bookingRequest = bookingService.bookingStatus(bookingRequestId, senderId);
 
-        return contributionRequestRepository.save(new ContributionRequest(bookingRequest, senderId, receiverId, message));
+        ContributionRequest saved = contributionRequestRepository.save(new ContributionRequest(bookingRequest, senderId, receiverId, message));
+
+        log.info("User {} sent contribution request {} to user {} for booking {}",senderId , saved.getId(), receiverId,bookingRequestId);
+
+        return saved;
     }
 
     private void requireUserId(Long userId) {
