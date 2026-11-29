@@ -3,4 +3,4 @@ uvicorn
 sqlalchemy
 pydantic
 pytest
-httpx
+httpx2>=2.4,<3

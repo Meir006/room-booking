@@ -81,7 +81,7 @@ def test_successful_login_publishes_event_and_records_audit():
     records = db.query(LoginAuditRecord).all()
     assert len(records) == 1
     assert records[0].event_id == published.event_id
-    assert records[0].event_type == "STUDENT_LOGGED_IN"
+    assert records[0].event_type == "StudentLoggedIn"
     assert records[0].student_id == "240107038"
     db.close()
 
