@@ -53,4 +53,9 @@ public class GlobalExceptionHandler {
         return "redirect:/";
     }
 
+    @ExceptionHandler(ActiveContributionExistsException.class)
+    public String handleActiveContribution(ActiveContributionExistsException ex) {
+        return "redirect:/contribution/" + ex.getContributionId();
+    }
+
 }

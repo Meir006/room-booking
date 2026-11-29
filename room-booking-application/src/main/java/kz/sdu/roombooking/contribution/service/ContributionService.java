@@ -1,5 +1,8 @@
 package kz.sdu.roombooking.contribution.service;
 
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,7 +14,9 @@ import kz.sdu.roombooking.booking.model.BookingRequest;
 import kz.sdu.roombooking.booking.model.BookingStatus;
 import kz.sdu.roombooking.booking.service.BookingService;
 import kz.sdu.roombooking.contribution.model.ContributionRequest;
+import kz.sdu.roombooking.contribution.model.ContributionStatus;
 import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
+import kz.sdu.roombooking.exception.ActiveContributionExistsException;
 import kz.sdu.roombooking.exception.ContributionClosedException;
 import kz.sdu.roombooking.exception.ContributionNotAllowedException;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
@@ -28,7 +33,7 @@ public class ContributionService {
 
     @Transactional(readOnly = true)
     public Page<ContributionRequest> loadContributionPage(Long userId, int page) {
-        requireUserId(userId);
+        requireUserWithoutActiveContribution(userId);
 
         Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
 
@@ -71,7 +76,7 @@ public class ContributionService {
     }
 
     @Transactional
-    public void accept(Long contributionId, Long userId) {
+    public int accept(Long contributionId, Long userId) {
         requireUserId(userId);
 
         ContributionRequest contribution = getForReceiver(contributionId, userId);
@@ -80,9 +85,34 @@ public class ContributionService {
         if (bookingRequest.getStatus() != BookingStatus.PENDING) {
             throw new ContributionClosedException(contributionId, "This booking request is no longer open.");
         }
+        contribution.requirePending();
+        requireNoActiveContribution(userId);
 
         contribution.accept();
         bookingService.addContribution(bookingRequest.getId());
+
+        // still contributing to an open booking: this student cannot take other requests
+        if (bookingRequest.getStatus() == BookingStatus.PENDING) {
+            return declineOtherPending(userId, contributionId);
+        }
+        return 0;
+    }
+
+    private int declineOtherPending(Long userId, Long acceptedId) {
+        List<ContributionRequest> others = contributionRequestRepository
+                .findAllByReceiverIdAndStatus(userId, ContributionStatus.PENDING)
+                .stream()
+                .filter(other -> !other.getId().equals(acceptedId))
+                .toList();
+
+        others.forEach(ContributionRequest::decline);
+        return others.size();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ContributionRequest> getActiveContribution(Long userId) {
+        return contributionRequestRepository.findFirstByReceiverIdAndStatusAndBookingRequestStatus(
+                userId, ContributionStatus.ACCEPTED, BookingStatus.PENDING);
     }
 
     @Transactional
@@ -107,5 +137,16 @@ public class ContributionService {
         if (userId == null) {
             throw new UnauthenticatedException();
         }
+    }
+
+    private void requireNoActiveContribution(Long userId) {
+        getActiveContribution(userId).ifPresent(active -> {
+            throw new ActiveContributionExistsException(active.getId());
+        });
+    }
+
+    private void requireUserWithoutActiveContribution(Long userId) {
+        requireUserId(userId);
+        requireNoActiveContribution(userId);
     }
 }

@@ -66,10 +66,16 @@ public class ContributionRequest {
                 && bookingRequest.getStatus() == BookingStatus.PENDING;
     }
 
-    private void requirePending() {
+    public void requirePending() {
         if (status != ContributionStatus.PENDING) {
             throw new ContributionClosedException(id,
                     "This contribution request was already " + status.name().toLowerCase() + ".");
         }
+    }
+
+    // accepted, and the booking is still waiting for its other contributions
+    public boolean isActive() {
+        return status == ContributionStatus.ACCEPTED
+                && bookingRequest.getStatus() == BookingStatus.PENDING;
     }
 }

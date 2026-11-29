@@ -33,6 +33,7 @@ public class ContributionController {
 
         Long userId = (Long) session.getAttribute("userId");
 
+
         Page<ContributionRequest> contributions = contributionService.loadContributionPage(userId, page);
 
         model.addAttribute("contributions", contributions);
@@ -63,18 +64,22 @@ public class ContributionController {
 
         model.addAttribute("contribution", contribution);
         model.addAttribute("required", BookingService.REQUIRED_CONTRIBUTIONS);
+        model.addAttribute("hasActiveContribution", contributionService.getActiveContribution(userId).isPresent());
 
         return "contribution-status";
     }
 
     @PostMapping("/{contributionId}/accept")
     public String accept(@PathVariable Long contributionId, HttpSession session,
-                         RedirectAttributes redirectAttributes) {
+                        RedirectAttributes redirectAttributes) {
         Long userId = (Long) session.getAttribute("userId");
 
-        contributionService.accept(contributionId, userId);
+        int declined = contributionService.accept(contributionId, userId);
 
-        redirectAttributes.addFlashAttribute("success", "Contribution accepted.");
+        String message = declined == 0
+                ? "Contribution accepted."
+                : "Contribution accepted. " + declined + " other pending request(s) were declined automatically.";
+        redirectAttributes.addFlashAttribute("success", message);
 
         return "redirect:/contribution/" + contributionId;
     }
