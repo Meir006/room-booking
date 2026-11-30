@@ -1,5 +1,6 @@
 package kz.sdu.roombooking.contribution.repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +12,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import kz.sdu.roombooking.booking.model.BookingStatus;
 import kz.sdu.roombooking.contribution.model.ContributionRequest;
 import kz.sdu.roombooking.contribution.model.ContributionStatus;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ContributionRequestRepository extends JpaRepository<ContributionRequest, Long> {
 
@@ -26,4 +30,10 @@ public interface ContributionRequestRepository extends JpaRepository<Contributio
         Long receiverId, ContributionStatus status, BookingStatus bookingStatus);
         
     List<ContributionRequest> findAllByReceiverIdAndStatus(Long receiverId, ContributionStatus status);
+
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from ContributionRequest c where c.bookingRequest.id in " +
+            "(select b.id from BookingRequest b where b.roomSlot.date < :date)")
+    void deleteByRoomSlotDateBefore(@Param("date") LocalDate date);
 }
