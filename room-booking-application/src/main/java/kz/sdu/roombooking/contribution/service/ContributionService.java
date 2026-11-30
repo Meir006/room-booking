@@ -22,7 +22,9 @@ import kz.sdu.roombooking.exception.ContributionNotAllowedException;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
 import kz.sdu.roombooking.exception.UnauthenticatedException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ContributionService {
@@ -65,7 +67,12 @@ public class ContributionService {
         }
 
         // TODO: check that receiverId is a real student once the university integration is in
-        return contributionRequestRepository.save(new ContributionRequest(bookingRequest, senderId, receiverId, text));
+        ContributionRequest saved = contributionRequestRepository.save(
+                new ContributionRequest(bookingRequest, senderId, receiverId, text));
+        log.info("User {} sent contribution request {} to user {} for booking {}",
+                senderId, saved.getId(), receiverId, bookingRequestId);
+
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +97,7 @@ public class ContributionService {
 
         contribution.accept();
         bookingService.addContribution(bookingRequest.getId());
+        log.info("User {} accepted contribution {}", userId, contributionId);
 
         // still contributing to an open booking: this student cannot take other requests
         if (bookingRequest.getStatus() == BookingStatus.PENDING) {
@@ -106,6 +114,7 @@ public class ContributionService {
                 .toList();
 
         others.forEach(ContributionRequest::decline);
+        log.info("User {} auto-declined {} other pending contribution requests", userId, others.size());
         return others.size();
     }
 
@@ -120,6 +129,7 @@ public class ContributionService {
         requireUserId(userId);
 
         getForReceiver(contributionId, userId).decline();
+        log.info("User {} declined contribution {}", userId, contributionId);
     }
 
     private ContributionRequest getForReceiver(Long contributionId, Long userId) {
@@ -127,6 +137,7 @@ public class ContributionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Contribution request not found: " + contributionId));
 
         if (!contribution.isReceivedBy(userId)) {
+            log.warn("User {} tried to access contribution {} addressed to another person", userId, contributionId);
             throw new ResourceNotFoundException("Contribution request not found: " + contributionId);
         }
 
