@@ -5068,3 +5068,4 @@ org.springframework.web.servlet.resource.NoResourceFoundException: No static res
 2026-11-30T09:03:14.754+05:00  WARN 80149 --- [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=15m28s716ms).
 2026-11-30T09:42:46.957+05:00  WARN 80149 --- [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=15m31s874ms).
 2026-11-30T09:54:54.068+05:00  WARN 80149 --- [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=10m7s81ms).
+2026-11-30T10:25:24.115+05:00  WARN 80149 --- [HikariPool-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Retrograde clock change detected (housekeeper delta=29s868ms), soft-evicting connections from pool.
