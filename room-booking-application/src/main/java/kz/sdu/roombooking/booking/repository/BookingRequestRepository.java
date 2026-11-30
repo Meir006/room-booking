@@ -18,7 +18,6 @@ public interface BookingRequestRepository extends JpaRepository<BookingRequest, 
 
     List<BookingRequest> findByRoomSlotIdAndStatus(Long roomSlotId, BookingStatus status);
 
-    Optional<BookingRequest> findFirstByUserIdAndStatus(String userId, BookingStatus status);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from BookingRequest b where b.roomSlot.id in " +

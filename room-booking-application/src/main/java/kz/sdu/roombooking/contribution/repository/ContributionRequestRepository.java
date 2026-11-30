@@ -31,7 +31,6 @@ public interface ContributionRequestRepository extends JpaRepository<Contributio
         
     List<ContributionRequest> findAllByReceiverIdAndStatus(Long receiverId, ContributionStatus status);
 
-    List<ContributionRequest> findAllByReceiverId(String receiverId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from ContributionRequest c where c.bookingRequest.id in " +
