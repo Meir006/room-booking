@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpSession;
@@ -46,8 +47,8 @@ public class ContributionController {
                               @RequestParam Long receiverId,
                               @RequestParam String message,
                               HttpSession session,
-                              RedirectAttributes redirectAttributes) {
-        Long userId = (Long) session.getAttribute("userId");
+                              RedirectAttributes redirectAttributes,
+                            @SessionAttribute(name = "userId", required = false) Long userId) {
 
         contributionService.sendRequest(bookingRequestId, userId, receiverId, message);
 
@@ -57,22 +58,21 @@ public class ContributionController {
     }
 
     @GetMapping("/{contributionId}")
-    public String contributionStatus(@PathVariable Long contributionId, Model model, HttpSession session) {
-        Long userId = (Long) session.getAttribute("userId");
+    public String contributionStatus(@PathVariable Long contributionId, Model model, HttpSession session,
+                                    @SessionAttribute(name = "userId", required = false) Long userId) {
 
         ContributionRequest contribution = contributionService.contributionStatus(contributionId, userId);
 
         model.addAttribute("contribution", contribution);
         model.addAttribute("required", BookingService.REQUIRED_CONTRIBUTIONS);
-        model.addAttribute("hasActiveContribution", contributionService.getActiveContribution(userId).isPresent());
 
         return "contribution-status";
     }
 
     @PostMapping("/{contributionId}/accept")
     public String accept(@PathVariable Long contributionId, HttpSession session,
-                        RedirectAttributes redirectAttributes) {
-        Long userId = (Long) session.getAttribute("userId");
+                        RedirectAttributes redirectAttributes,
+                        @SessionAttribute(name = "userId", required = false) Long userId) {
 
         int declined = contributionService.accept(contributionId, userId);
 
@@ -86,8 +86,8 @@ public class ContributionController {
 
     @PostMapping("/{contributionId}/decline")
     public String decline(@PathVariable Long contributionId, HttpSession session,
-                          RedirectAttributes redirectAttributes) {
-        Long userId = (Long) session.getAttribute("userId");
+                          RedirectAttributes redirectAttributes,
+                        @SessionAttribute(name = "userId", required = false) Long userId) {
 
         contributionService.decline(contributionId, userId);
 

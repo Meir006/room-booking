@@ -110,7 +110,7 @@ public class ContributionService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ContributionRequest> getActiveContribution(Long userId) {
+    private Optional<ContributionRequest> getActiveContribution(Long userId) {
         return contributionRequestRepository.findFirstByReceiverIdAndStatusAndBookingRequestStatus(
                 userId, ContributionStatus.ACCEPTED, BookingStatus.PENDING);
     }

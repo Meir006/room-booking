@@ -2,6 +2,8 @@ package kz.sdu.roombooking.booking.repository;
 
 import kz.sdu.roombooking.booking.model.BookingRequest;
 import kz.sdu.roombooking.booking.model.BookingStatus;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -11,4 +13,7 @@ public interface BookingRequestRepository extends JpaRepository<BookingRequest, 
     Optional<BookingRequest> findFirstByUserIdAndStatus(Long userId, BookingStatus status);
 
     List<BookingRequest> findByRoomSlotIdAndStatus(Long roomSlotId, BookingStatus status);
+
+    @EntityGraph(attributePaths = "roomSlot")
+    Optional<BookingRequest> findWithRoomSlotById(Long id);
 }

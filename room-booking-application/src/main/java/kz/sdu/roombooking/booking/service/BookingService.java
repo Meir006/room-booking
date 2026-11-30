@@ -36,8 +36,7 @@ public class BookingService {
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
 
-    @Transactional(readOnly = true)
-    public Page<RoomSlot> searchRooms(
+    private Page<RoomSlot> searchRooms(
         LocalDate date, LocalTime start,
         LocalTime end, String block,
         Integer floor, Pageable page) {
@@ -132,14 +131,12 @@ public class BookingService {
         requireNoActiveRequest(userId);
     } 
 
-    @Transactional(readOnly = true)
-    public BookingRequest getBookingRequest(Long requestId) {
-        return bookingRequestRepository.findById(requestId).orElseThrow(() ->
+    private BookingRequest getBookingRequest(Long requestId) {
+        return bookingRequestRepository.findWithRoomSlotById(requestId).orElseThrow(() ->
                 new ResourceNotFoundException("Booking request not found: " + requestId));
     }
 
-    @Transactional(readOnly = true)
-    public Optional<BookingRequest> getActiveRequest(Long userId) {
+    private Optional<BookingRequest> getActiveRequest(Long userId) {
         return bookingRequestRepository.findFirstByUserIdAndStatus(userId, BookingStatus.PENDING);
     }
     
