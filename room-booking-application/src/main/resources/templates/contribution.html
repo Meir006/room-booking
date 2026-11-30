@@ -18,8 +18,6 @@
     <div th:replace="~{fragments/id :: userInfo}"></div>
 
     <main id="body">
-        <div th:replace="~{fragments/messages :: messages}"></div>
-
         <section id="booking">
             <div class="isNotEmpty" th:if="${not #lists.isEmpty(contributions.content)}">
                 <table>

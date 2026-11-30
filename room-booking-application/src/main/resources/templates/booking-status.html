@@ -20,7 +20,6 @@
     <div th:replace="~{fragments/id :: userInfo}"></div>
 
     <main id="statusBody">
-        <div th:replace="~{fragments/messages :: messages}"></div>
 
         <section class="status">
             <h1 th:text="'Booking Request #' + ${bookingRequest.id}">Booking Request #</h1>
@@ -35,21 +34,15 @@
                 <div class="contRow">
                     <p>Status:&nbsp;<span th:text="${bookingRequest.status}"></span></p>
 
-                    <p>Contributions:&nbsp;<span th:text="${bookingRequest.contributions}"></span>&nbsp;/&nbsp;<span th:text="${required}"></span></p>
+                    <p>Contributions:&nbsp;<span><span th:text="${bookingRequest.contributions}"></span>&nbsp;/&nbsp;<span th:text="${required}"></span></span></p>
                 </div>
             </div>
         </section>
 
         <section class="status statusRequest">
 
-            <p th:if="${bookingRequest.status.name() == 'APPROVED'}">
-                Your booking is confirmed. You can book another room after
-                <span th:text="${bookingRequest.roomSlot.date}"></span>
-                <span th:text="${bookingRequest.roomSlot.endTime}"></span>.
-            </p>
-
-
-            <div th:if="${bookingRequest.status.name() == 'PENDING'}">
+            <!-- th:block adds no wrapper element, so <h1> and <form> stay direct children of the flex column -->
+            <th:block th:if="${bookingRequest.status.name() == 'PENDING'}">
                 <h1>Contribution Requests</h1>
 
                 <form th:action="@{/contribution/send}" method="post">
@@ -66,12 +59,19 @@
                     </div>
 
                     <button type="submit">Send contribution request</button>
-
                 </form>
-            </div>
+            </th:block>
 
-            
+            <p class="statusNote" th:if="${bookingRequest.status.name() == 'APPROVED'}">
+                Your booking is confirmed. You can book another room after
+                <span th:text="${bookingRequest.roomSlot.date}"></span>
+                <span th:text="${bookingRequest.roomSlot.endTime}"></span>.
+            </p>
 
+            <p class="statusNote" th:if="${bookingRequest.status.name() == 'REJECTED'}">
+                Another request for this room and time was approved first.
+                You can request a different room from the booking page.
+            </p>
         </section>
     </main>
 

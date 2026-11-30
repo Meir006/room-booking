@@ -27,7 +27,7 @@
     <div th:if="${loggedIn}"><div th:replace="~{fragments/id :: userInfo}"></div></div>
 
     <main id="homeBody">
-        <div th:replace="~{fragments/messages :: messages}"></div>
+        <div th:if="${!loggedIn}"><div th:replace="~{fragments/messages :: messages}"></div></div>
 
         <div th:if="${!loggedIn}" id="notLogged">
             <form th:action="@{/login}" method="post">
