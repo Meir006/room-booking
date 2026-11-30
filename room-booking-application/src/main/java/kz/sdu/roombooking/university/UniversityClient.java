@@ -1,14 +1,13 @@
 package kz.sdu.roombooking.university;
 
-import kz.sdu.roombooking.university.DTO.UniLoginResponse;
-import kz.sdu.roombooking.university.DTO.UniRoom;
-import kz.sdu.roombooking.university.DTO.UniTakenTime;
+import kz.sdu.roombooking.university.dto.UniLoginResponse;
+import kz.sdu.roombooking.university.dto.UniRoom;
+import kz.sdu.roombooking.university.dto.UniTakenTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.util.List;

@@ -1,4 +1,4 @@
-package kz.sdu.roombooking.university.DTO;
+package kz.sdu.roombooking.university.dto;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

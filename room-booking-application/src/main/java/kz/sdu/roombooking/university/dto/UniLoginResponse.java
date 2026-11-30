@@ -1,3 +1,3 @@
-package kz.sdu.roombooking.university.DTO;
+package kz.sdu.roombooking.university.dto;
 
 public record UniLoginResponse(boolean authenticated, String studentId, String fullName, String major) {}
