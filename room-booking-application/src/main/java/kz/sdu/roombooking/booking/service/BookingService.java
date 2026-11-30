@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
@@ -29,7 +30,7 @@ import kz.sdu.roombooking.booking.model.BookingRequest;
 import kz.sdu.roombooking.booking.model.RoomSlot;
 import org.springframework.transaction.annotation.Transactional;
 
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
@@ -74,7 +75,10 @@ public class BookingService {
             throw new ConflictException("Room slot is not free");
         }
 
-        return bookingRequestRepository.save(new BookingRequest(roomSlot, userId));
+        BookingRequest saved = bookingRequestRepository.save(new BookingRequest(roomSlot, userId));
+        log.info("Booking request {} for slot {} by user {}", saved.getId(), roomSlotId, userId);
+
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -84,6 +88,7 @@ public class BookingService {
         BookingRequest request = getBookingRequest(requestId);
 
         if (!request.getUserId().equals(userId)) {
+            log.warn("User {} tried to access request {} owned by another user", userId, requestId);
             throw new ResourceNotFoundException("Booking request not found: " + requestId);
         }
 
@@ -110,15 +115,16 @@ public class BookingService {
                 throw new ConflictException("This room slot has already started.");
             }
             rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
+            log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
         }
     }
 
     private void rejectOtherPendingRequests(Long slotId, Long approvedRequestId) {
         bookingRequestRepository.findByRoomSlotIdAndStatus(slotId, BookingStatus.PENDING)
-        .stream()
-        .filter(other -> !other.getId()
-        .equals(approvedRequestId))
-        .forEach(BookingRequest::reject);
+                .stream()
+                .filter(other -> !other.getId()
+                        .equals(approvedRequestId))
+                .forEach(BookingRequest::reject);
     }
 
 
@@ -138,7 +144,7 @@ public class BookingService {
     private void requireUserWithoutActiveRequest(Long userId) {
         requireUserId(userId);
         requireNoActiveRequest(userId);
-    } 
+    }
 
     private BookingRequest getBookingRequest(Long requestId) {
         return bookingRequestRepository.findWithRoomSlotById(requestId).orElseThrow(() ->
@@ -152,5 +158,5 @@ public class BookingService {
                 .stream()
                 .findFirst();
     }
-    
+
 }
