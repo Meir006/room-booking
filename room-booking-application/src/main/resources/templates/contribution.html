@@ -30,7 +30,8 @@
                             <th>Start</th>
                             <th>End</th>
                             <th>From</th>
-                            <th>Status</th>
+                            <th>Contribution Status</th>
+                            <th>Booking Status</th>
                             <th>Action</th>
                         </tr>
                     </thead>
@@ -43,6 +44,7 @@
                             <td th:text="${contribution.bookingRequest.roomSlot.endTime}"></td>
                             <td th:text="${contribution.senderId}"></td>
                             <td th:text="${contribution.status}"></td>
+                            <td th:text="${contribution.bookingRequest.status}"></td>
                             <td><a th:href="@{/contribution/{id}(id=${contribution.id})}">View</a></td>
                         </tr>
                     </tbody>
