@@ -5,9 +5,7 @@ import kz.sdu.roombooking.booking.model.BookingStatus;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDate;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
