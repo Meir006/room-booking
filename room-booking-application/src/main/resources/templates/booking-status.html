@@ -42,24 +42,35 @@
 
         <section class="status statusRequest">
 
-            <h1>Contribution bookingRequests</h1>
+            <p th:if="${bookingRequest.status.name() == 'APPROVED'}">
+                Your booking is confirmed. You can book another room after
+                <span th:text="${bookingRequest.roomSlot.date}"></span>
+                <span th:text="${bookingRequest.roomSlot.endTime}"></span>.
+            </p>
 
-            <form th:action="@{/contribution/send}" method="post">
-                <input type="hidden" name="bookingRequestId" th:value="${bookingRequest.id}">
 
-                <div class="stInputField">
-                    <label for="receiverId" class="stText">Recipient:</label>
-                    <input type="text" pattern="[0-9]{9}" id="receiverId" name="receiverId" placeholder="Student ID" required class="stInput">
-                </div>
+            <div th:if="${bookingRequest.status.name() == 'PENDING'}">
+                <h1>Contribution Requests</h1>
 
-                <div class="stInputField">
-                    <label for="message" class="stText">Message:</label>
-                    <textarea id="message" name="message" placeholder="Would you like to contribute to my booking?" required class="stInput"></textarea>
-                </div>
+                <form th:action="@{/contribution/send}" method="post">
+                    <input type="hidden" name="bookingRequestId" th:value="${bookingRequest.id}">
 
-                <button type="submit">Send contribution bookingRequest</button>
+                    <div class="stInputField">
+                        <label for="receiverId" class="stText">Recipient:</label>
+                        <input type="text" pattern="[0-9]{9}" id="receiverId" name="receiverId" placeholder="Student ID" required class="stInput">
+                    </div>
 
-            </form>
+                    <div class="stInputField">
+                        <label for="message" class="stText">Message:</label>
+                        <textarea id="message" name="message" placeholder="Would you like to contribute to my booking?" required class="stInput"></textarea>
+                    </div>
+
+                    <button type="submit">Send contribution request</button>
+
+                </form>
+            </div>
+
+            
 
         </section>
     </main>

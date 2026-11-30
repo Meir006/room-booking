@@ -1,7 +1,10 @@
 package kz.sdu.roombooking.booking.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
@@ -32,9 +35,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookingService {
     private static final int PAGE_SIZE = 6;
     public static final int REQUIRED_CONTRIBUTIONS = 5;
+    private static final List<BookingStatus> ACTIVE_STATUSES =
+        List.of(BookingStatus.PENDING, BookingStatus.APPROVED);
 
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
+    private final Clock clock;
 
     private Page<RoomSlot> searchRooms(
         LocalDate date, LocalTime start,
@@ -100,6 +106,9 @@ public class BookingService {
 
             bookingRequest.approve();
             slot.setFree(false);
+            if (!LocalDateTime.of(slot.getDate(), slot.getStartTime()).isAfter(LocalDateTime.now(clock))) {
+                throw new ConflictException("This room slot has already started.");
+            }
             rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
         }
     }
@@ -137,7 +146,11 @@ public class BookingService {
     }
 
     private Optional<BookingRequest> getActiveRequest(Long userId) {
-        return bookingRequestRepository.findFirstByUserIdAndStatus(userId, BookingStatus.PENDING);
+        LocalDateTime now = LocalDateTime.now(clock);
+        return bookingRequestRepository
+                .findActiveRequests(userId, ACTIVE_STATUSES, now.toLocalDate(), now.toLocalTime())
+                .stream()
+                .findFirst();
     }
     
 }
