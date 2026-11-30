@@ -48,7 +48,7 @@ public class BookingService {
         LocalTime end, String block,
         Integer floor, Pageable page) {
 
-        Specification<RoomSlot> specification = RoomSlotSpecification.searchAvailable(date, start,
+        Specification<RoomSlot> specification = RoomSlotSpecification.searchAvailable(LocalDate.now(clock), date, start,
                 end, block, floor);
 
         return roomSlotRepository.findAll(specification, page);

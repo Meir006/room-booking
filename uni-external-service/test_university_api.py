@@ -125,3 +125,18 @@ def test_schedule_endpoint_is_built_from_enrollments(client, db):
 
 def test_schedule_endpoint_unknown_student_is_404(client):
     assert client.get("/api/uni/schedule/000000000").status_code == 404
+
+
+def test_student_lookup_returns_only_the_id(client, db):
+    db.add(Student(student_id="240107038", full_name="Test", major="IS",
+                   password_hash=hash_password("x")))
+    db.commit()
+
+    response = client.get("/api/uni/students/240107038")
+
+    assert response.status_code == 200
+    assert response.json() == {"student_id": "240107038"}
+
+
+def test_student_lookup_unknown_student_is_404(client):
+    assert client.get("/api/uni/students/000000000").status_code == 404

@@ -21,8 +21,10 @@ import kz.sdu.roombooking.exception.ContributionClosedException;
 import kz.sdu.roombooking.exception.ContributionNotAllowedException;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
 import kz.sdu.roombooking.exception.UnauthenticatedException;
+import kz.sdu.roombooking.university.UniversityClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.client.RestClientException;
 
 @Slf4j
 @Service
@@ -32,6 +34,7 @@ public class ContributionService {
 
     private final ContributionRequestRepository contributionRequestRepository;
     private final BookingService bookingService;
+    private final UniversityClient universityClient;
 
     @Transactional(readOnly = true)
     public Page<ContributionRequest> loadContributionPage(Long userId, int page) {
@@ -66,7 +69,8 @@ public class ContributionService {
                     "The message must be between 1 and " + ContributionRequest.MESSAGE_MAX_LENGTH + " characters.");
         }
 
-        // TODO: check that receiverId is a real student once the university integration is in
+        requireRealStudent(bookingRequestId, receiverId);
+
         ContributionRequest saved = contributionRequestRepository.save(
                 new ContributionRequest(bookingRequest, senderId, receiverId, text));
         log.info("User {} sent contribution request {} to user {} for booking {}",
@@ -159,5 +163,20 @@ public class ContributionService {
     private void requireUserWithoutActiveContribution(Long userId) {
         requireUserId(userId);
         requireNoActiveContribution(userId);
+    }
+
+    // the recipient must be a student the university knows
+    private void requireRealStudent(Long bookingRequestId, Long receiverId) {
+        boolean exists;
+        try {
+            exists = universityClient.studentExists(String.valueOf(receiverId));
+        } catch (RestClientException e) {
+            log.warn("University service unavailable while checking student {}: {}", receiverId, e.getMessage());
+            throw new ContributionNotAllowedException(bookingRequestId,
+                    "University service is unavailable. Please try again later.");
+        }
+        if (!exists) {
+            throw new ContributionNotAllowedException(bookingRequestId, "No student with this ID was found.");
+        }
     }
 }

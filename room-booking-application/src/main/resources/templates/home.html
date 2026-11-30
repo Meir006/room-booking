@@ -27,14 +27,18 @@
     <div th:if="${loggedIn}"><div th:replace="~{fragments/id :: userInfo}"></div></div>
 
     <main id="homeBody">
-        <div th:replace="~{fragments/messages :: messages}"></div>
+        <div th:if="${!loggedIn}"><div th:replace="~{fragments/messages :: messages}"></div></div>
 
         <div th:if="${!loggedIn}" id="notLogged">
             <form th:action="@{/login}" method="post">
                 <h1>Login</h1>
                 <div class="idInput">
                     <label for="userId">University ID:</label>
-                    <input type="text" id="userId" name="userId" pattern="[0-9]{9}" required>
+                    <input type="text" id="userId" name="userId" pattern="[0-9]{9}" autocomplete="username" required>
+                </div>
+                <div class="idInput">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
                 </div>
                 <button type="submit">Log in</button>
             </form>

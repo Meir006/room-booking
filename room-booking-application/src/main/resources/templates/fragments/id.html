@@ -12,4 +12,7 @@
     </div>
 
     <a th:href="@{/}" class="homeButton">Home</a>
+
+    <!-- success / error messages live here, under the user info, on every page -->
+    <div th:replace="~{fragments/messages :: messages}"></div>
 </div>

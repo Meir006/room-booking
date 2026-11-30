@@ -37,6 +37,10 @@ class LoginResponse(BaseModel):
     major: str
 
 
+class StudentResponse(BaseModel):
+    student_id: str
+
+
 class ScheduleResponseItem(BaseModel):
     day_of_week: str
     start_time: str
@@ -96,6 +100,15 @@ def verify_student_login(payload: LoginRequest, db: Session = Depends(get_db)):
         full_name=student.full_name,
         major=student.major,
     )
+
+
+@app.get("/api/uni/students/{student_id}", response_model=StudentResponse)
+def get_student(student_id: str, db: Session = Depends(get_db)):
+    """Lets the booking app check that an ID belongs to a real student. Only the ID is returned."""
+    student = db.query(Student).filter(Student.student_id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found in university database")
+    return StudentResponse(student_id=student.student_id)
 
 
 @app.get("/api/uni/schedule/{student_id}", response_model=List[ScheduleResponseItem])

@@ -81,20 +81,28 @@ room-booking/
 ├──room-booking-application/
 │  ├── src/            # Spring Boot code
 │  └── pom.xml
+├──uni-external-service/ # mock university system (FastAPI)
 ├── .gitattributes
 ├── .gitignore
 └── README.md
 ```
 
 # Setup
-Any IDE with Java 21 and Maven, PostgreSQL 18
+Any IDE with Java 21 and Maven, PostgreSQL 18, Python 3.10+
 
 # How to run
 1) Create a Database "room-booking" in pgAdmin 4 using PostgreSQL.
-2) Open and run room-booking-application/src/main/java/kz/sdu/roombooking/RoomBookingApplication.java: it should fail to start, but creates the outline for the DB
-3) Go into Query Tools for the database.
-4) Open sql/data.sql in Query Tools.
-5) Press F5 to execute it.
-6) Open and run RoomBookingApplication.java again
-7) Open localhost:8080 on a browser, and you are on the webservice
-
+2) Start the university service first (the booking app asks it for logins and rooms):
+   ```
+   cd uni-external-service
+   pip install -r requirements.txt
+   uvicorn main:app --reload --port 8001
+   ```
+   On the first start it creates `uni.db` with mock students, rooms and classes. If you have an `uni.db` from an older version, delete it once.
+3) Set the `DB_PASSWORD` environment variable (and `DB_USERNAME` if it is not `postgres`), then open and run
+   room-booking-application/src/main/java/kz/sdu/roombooking/RoomBookingApplication.java
+4) On startup the app fetches the rooms and the taken class times from the university service and creates the room slots
+   for the next days by itself (it refreshes them every night at 3:00). If the university service is not running yet,
+   it tries again every 5 minutes. No SQL script is needed.
+5) Open localhost:8080 in a browser and log in with a university account, for example `240107038` / `password123`
+   (the other mock students use `pass123`, see `uni-external-service/seed_data.py`).

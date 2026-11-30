@@ -14,6 +14,7 @@ Run it from this folder. On the first start it creates `uni.db` and fills it wit
 
 ## Endpoints
 - `POST /api/uni/login` (student_id, password)
+- `GET /api/uni/students/{student_id}`: 200 with the ID if the student exists, 404 otherwise
 - `GET /api/uni/schedule/{student_id}`: the student's weekly classes
 - `GET /api/uni/rooms`: room code, block, floor
 - `GET /api/uni/rooms/taken?from=YYYY-MM-DD&to=YYYY-MM-DD`: when rooms are occupied by classes
