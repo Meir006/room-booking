@@ -88,21 +88,91 @@ room-booking/
 ```
 
 # Setup
-Any IDE with Java 21 and Maven, PostgreSQL 18, Python 3.10+
+
+Requirements:
+
+- Java 21 (JDK) and Maven
+- Python 3.10+
+- PostgreSQL 18
+- On Windows: Git Bash (comes with Git for Windows) to run the start script
+
+Check your versions before the first start:
+
+```
+java -version
+mvn -version      # the "Java version" line must say 21 or higher
+python --version
+```
 
 # How to run
-1) Create a Database "room-booking" in pgAdmin 4 using PostgreSQL.
-2) Start the university service first (the booking app asks it for logins and rooms):
-   ```
-   cd uni-external-service
-   pip install -r requirements.txt
-   uvicorn main:app --reload --port 8001
-   ```
-   On the first start it creates `uni.db` with mock students, rooms and classes. If you have an `uni.db` from an older version, delete it once.
-3) Set the `DB_PASSWORD` environment variable (and `DB_USERNAME` if it is not `postgres`), then open and run
-   room-booking-application/src/main/java/kz/sdu/roombooking/RoomBookingApplication.java
-4) On startup the app fetches the rooms and the taken class times from the university service and creates the room slots
-   for the next days by itself (it refreshes them every night at 3:00). If the university service is not running yet,
-   it tries again every 5 minutes. No SQL script is needed.
-5) Open localhost:8080 in a browser and log in with a university account, for example `240107038` / `password123`
-   (the other mock students use `pass123`, see `uni-external-service/seed_data.py`).
+
+## 1. Create the database (once)
+
+Start PostgreSQL, then create an empty database named `room-booking`. In pgAdmin 4 this is right-click on Databases, then Create, then Database. From the command line:
+
+```
+createdb -U postgres room-booking
+```
+
+The tables are created automatically when the application starts.
+
+## 2. Start both applications with one command
+
+From the project root:
+
+```bash
+export DB_PASSWORD=your_postgres_password
+./scripts/run.sh
+```
+
+If your PostgreSQL user is not `postgres`, also set `DB_USERNAME`:
+
+```bash
+export DB_USERNAME=your_user
+```
+
+The script:
+
+1. Checks that Java 21, Maven, Python and PostgreSQL (localhost:5432) are available.
+2. Starts the university service (FastAPI) on port 8001. On the first run it creates a `.venv` in `uni-external-service/` and installs the Python dependencies.
+3. Waits until the university service is up, then starts the Spring Boot application on port 8080.
+
+The university service log is written to `logs/uni-service.log`, and the Spring Boot application logs to `logs/app.log`. Press `Ctrl+C` to stop both applications.
+
+## 3. Open the app
+
+Go to http://localhost:8080 and log in with a university account, for example `240107038` / `password123`. The other mock students use `pass123` (see `uni-external-service/seed_data.py`).
+
+On startup the app fetches the rooms and taken class times from the university service and creates the room slots for the next days by itself. It refreshes them every night at 3:00. No SQL script is needed.
+
+## Running the applications manually
+
+Use this if you prefer separate terminals or want to run the app from your IDE.
+
+**Terminal 1: university service** (start this first)
+```
+cd uni-external-service
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --port 8001
+```
+On the first start it creates `uni.db` with mock students, rooms and classes. If you have a `uni.db` from an older version, delete it once.
+
+**Terminal 2: booking application**
+```
+cd room-booking-application
+export DB_PASSWORD=your_postgres_password
+mvn spring-boot:run
+```
+Alternatively, run `RoomBookingApplication.java` from your IDE with the `DB_PASSWORD` environment variable set.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `release version 21 not supported` | Maven is using a JDK older than 21. Install JDK 21 or newer and set `JAVA_HOME` to it. |
+| `Connection to localhost:5432 refused` | PostgreSQL is not running. Start the PostgreSQL service. |
+| `password authentication failed` | `DB_PASSWORD` (or `DB_USERNAME`) is wrong. |
+| `database "room-booking" does not exist` | Create the database (step 1). |
+| `uvicorn: command not found` | Use `python -m uvicorn ...` or the start script. |
+| Port 8001 or 8080 already in use | Stop the other process using it, or a previous run that is still open. |
+| Script cannot find PostgreSQL inside WSL | Run the script from Git Bash on Windows when PostgreSQL is installed on Windows. |
