@@ -1,7 +1,10 @@
 package kz.sdu.roombooking.booking.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
@@ -33,15 +36,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookingService {
     private static final int PAGE_SIZE = 6;
     public static final int REQUIRED_CONTRIBUTIONS = 5;
+    private static final List<BookingStatus> ACTIVE_STATUSES =
+        List.of(BookingStatus.PENDING, BookingStatus.APPROVED);
 
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
+    private final Clock clock;
 
-    @Transactional(readOnly = true)
-    public Page<RoomSlot> searchRooms(
-            LocalDate date, LocalTime start,
-            LocalTime end, String block,
-            Integer floor, Pageable page) {
+    private Page<RoomSlot> searchRooms(
+        LocalDate date, LocalTime start,
+        LocalTime end, String block,
+        Integer floor, Pageable page) {
 
         Specification<RoomSlot> specification = RoomSlotSpecification.searchAvailable(date, start,
                 end, block, floor);
@@ -106,6 +111,9 @@ public class BookingService {
 
             bookingRequest.approve();
             slot.setFree(false);
+            if (!LocalDateTime.of(slot.getDate(), slot.getStartTime()).isAfter(LocalDateTime.now(clock))) {
+                throw new ConflictException("This room slot has already started.");
+            }
             rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
             log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
         }
@@ -138,15 +146,17 @@ public class BookingService {
         requireNoActiveRequest(userId);
     }
 
-    @Transactional(readOnly = true)
-    public BookingRequest getBookingRequest(Long requestId) {
-        return bookingRequestRepository.findById(requestId).orElseThrow(() ->
+    private BookingRequest getBookingRequest(Long requestId) {
+        return bookingRequestRepository.findWithRoomSlotById(requestId).orElseThrow(() ->
                 new ResourceNotFoundException("Booking request not found: " + requestId));
     }
 
-    @Transactional(readOnly = true)
-    public Optional<BookingRequest> getActiveRequest(Long userId) {
-        return bookingRequestRepository.findFirstByUserIdAndStatus(userId, BookingStatus.PENDING);
+    private Optional<BookingRequest> getActiveRequest(Long userId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return bookingRequestRepository
+                .findActiveRequests(userId, ACTIVE_STATUSES, now.toLocalDate(), now.toLocalTime())
+                .stream()
+                .findFirst();
     }
 
 }

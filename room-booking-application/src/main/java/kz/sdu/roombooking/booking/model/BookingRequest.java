@@ -63,4 +63,9 @@ public class BookingRequest {
     public void reject() {
         state.reject(this);
     }
+
+    // on BookingRequest
+    public boolean isPending() {
+        return status == BookingStatus.PENDING;
+    }
 }

@@ -27,6 +27,8 @@
     <div th:if="${loggedIn}"><div th:replace="~{fragments/id :: userInfo}"></div></div>
 
     <main id="homeBody">
+        <div th:replace="~{fragments/messages :: messages}"></div>
+
         <div th:if="${!loggedIn}" id="notLogged">
             <form th:action="@{/login}" method="post">
                 <h1>Login</h1>
@@ -42,8 +44,8 @@
         <div th:if="${loggedIn}" id="logged">
             <section id="buttons">
                 <div class="buttons">
-                    <a href="/booking">Request Booking</a>
-                    <a href="/contribution">Contribute to Booking</a>
+                    <a th:href="@{/booking}">Request Booking</a>
+                    <a th:href="@{/contribution}">Contribute to Booking</a>
                 </div>
             </section>
         </div>
