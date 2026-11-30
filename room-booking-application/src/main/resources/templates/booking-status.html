@@ -20,30 +20,32 @@
     <div th:replace="~{fragments/id :: userInfo}"></div>
 
     <main id="statusBody">
+        <div th:replace="~{fragments/messages :: messages}"></div>
+
         <section class="status">
-            <h1 th:text="'Booking Request #' + ${request.id}">Booking Request #</h1>
+            <h1 th:text="'Booking Request #' + ${bookingRequest.id}">Booking Request #</h1>
 
             <div class="contStatusInfo">
                 <div class="contRow">
-                    <p>Date:&nbsp;<span th:text="${request.roomSlot.date}"></span></p>
+                    <p>Date:&nbsp;<span th:text="${bookingRequest.roomSlot.date}"></span></p>
 
-                    <p>Room:&nbsp;<span th:text="${request.roomSlot.room}"></span></p>
+                    <p>Room:&nbsp;<span th:text="${bookingRequest.roomSlot.room}"></span></p>
                 </div>
 
                 <div class="contRow">
-                    <p>Status:&nbsp;<span th:text="${request.status}"></span></p>
+                    <p>Status:&nbsp;<span th:text="${bookingRequest.status}"></span></p>
 
-                    <p>Contributions:&nbsp;<span th:text="${request.contributions}"></span>&nbsp;/ 5</p>
+                    <p>Contributions:&nbsp;<span th:text="${bookingRequest.contributions}"></span>&nbsp;/&nbsp;<span th:text="${required}"></span></p>
                 </div>
             </div>
         </section>
 
         <section class="status statusRequest">
 
-            <h1>Contribution requests</h1>
+            <h1>Contribution bookingRequests</h1>
 
             <form th:action="@{/contribution/send}" method="post">
-                <input type="hidden" name="bookingRequestId" th:value="${request.id}">
+                <input type="hidden" name="bookingRequestId" th:value="${bookingRequest.id}">
 
                 <div class="stInputField">
                     <label for="receiverId" class="stText">Recipient:</label>
@@ -55,7 +57,7 @@
                     <textarea id="message" name="message" placeholder="Would you like to contribute to my booking?" required class="stInput"></textarea>
                 </div>
 
-                <button type="submit">Send contribution request</button>
+                <button type="submit">Send contribution bookingRequest</button>
 
             </form>
 
