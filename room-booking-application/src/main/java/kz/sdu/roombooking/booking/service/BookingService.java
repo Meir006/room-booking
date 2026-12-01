@@ -1,57 +1,62 @@
 package kz.sdu.roombooking.booking.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
-import kz.sdu.roombooking.booking.model.BookingStatus;
-import kz.sdu.roombooking.booking.repository.BookingRequestRepository;
-import kz.sdu.roombooking.booking.repository.RoomSlotRepository;
-import kz.sdu.roombooking.booking.repository.RoomSlotSpecification;
-import kz.sdu.roombooking.contribution.model.ContributionRequest;
-import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
-import kz.sdu.roombooking.exception.ActiveRequestExistsException;
-import kz.sdu.roombooking.exception.ConflictException;
-import kz.sdu.roombooking.exception.ResourceNotFoundException;
-import kz.sdu.roombooking.exception.UnauthenticatedException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import kz.sdu.roombooking.booking.model.BookingStatus;
+import kz.sdu.roombooking.booking.repository.BookingRequestRepository;
+import kz.sdu.roombooking.booking.repository.RoomSlotRepository;
+import kz.sdu.roombooking.booking.repository.RoomSlotSpecification;
+import kz.sdu.roombooking.exception.ActiveRequestExistsException;
+import kz.sdu.roombooking.exception.ConflictException;
+import kz.sdu.roombooking.exception.ResourceNotFoundException;
+import kz.sdu.roombooking.exception.UnauthenticatedException;
+
+
 import kz.sdu.roombooking.booking.dto.RoomSearchCriteria;
 import kz.sdu.roombooking.booking.model.BookingRequest;
 import kz.sdu.roombooking.booking.model.RoomSlot;
 import org.springframework.transaction.annotation.Transactional;
 
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
     private static final int PAGE_SIZE = 6;
-    private static final int REQUIRED_CONTRIBUTIONS = 5;
+    public static final int REQUIRED_CONTRIBUTIONS = 5;
+    private static final List<BookingStatus> ACTIVE_STATUSES =
+        List.of(BookingStatus.PENDING, BookingStatus.APPROVED);
 
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
-    private final ContributionRequestRepository contributionRequestRepository;
+    private final Clock clock;
 
-    @Transactional(readOnly = true)
-    public Page<RoomSlot> searchRooms(
+    private Page<RoomSlot> searchRooms(
         LocalDate date, LocalTime start,
         LocalTime end, String block,
         Integer floor, Pageable page) {
 
-        Specification<RoomSlot> specification = RoomSlotSpecification.searchAvailable(date, start,
+        Specification<RoomSlot> specification = RoomSlotSpecification.searchAvailable(LocalDate.now(clock), date, start,
                 end, block, floor);
 
         return roomSlotRepository.findAll(specification, page);
     }
 
     @Transactional(readOnly = true)
-    public Page<RoomSlot> loadBookingPage(String userId, RoomSearchCriteria criteria, int page) {
-        requireUserId(userId); //changed from requireUserWithoutActiveRequest(userId);
+    public Page<RoomSlot> loadBookingPage(Long userId, RoomSearchCriteria criteria, int page) {
+        requireUserWithoutActiveRequest(userId);
 
         Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE);
 
@@ -60,7 +65,7 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingRequest createBooking(Long roomSlotId, String userId) {
+    public BookingRequest createBooking(Long roomSlotId, Long userId) {
         requireUserWithoutActiveRequest(userId);
 
         RoomSlot roomSlot = roomSlotRepository.findById(roomSlotId).orElseThrow(() ->
@@ -70,32 +75,24 @@ public class BookingService {
             throw new ConflictException("Room slot is not free");
         }
 
-        return bookingRequestRepository.save(new BookingRequest(roomSlot, userId));
+        BookingRequest saved = bookingRequestRepository.save(new BookingRequest(roomSlot, userId));
+        log.info("Booking request {} for slot {} by user {}", saved.getId(), roomSlotId, userId);
+
+        return saved;
     }
 
     @Transactional(readOnly = true)
-    public BookingRequest bookingStatus(Long requestId, String userId) {
+    public BookingRequest bookingStatus(Long requestId, Long userId) {
         requireUserId(userId);
 
         BookingRequest request = getBookingRequest(requestId);
 
         if (!request.getUserId().equals(userId)) {
+            log.warn("User {} tried to access request {} owned by another user", userId, requestId);
             throw new ResourceNotFoundException("Booking request not found: " + requestId);
         }
 
         return request;
-    }
-
-
-    @Transactional
-    public ContributionRequest sendRequest(Long bookingRequestId, String senderId,
-                                           String receiverId, String message) {
-        requireUserId(senderId);
-        requireUserId(receiverId);
-
-        BookingRequest bookingRequest = bookingStatus(bookingRequestId, senderId);
-
-        return contributionRequestRepository.save(new ContributionRequest(bookingRequest,senderId,receiverId,message));
     }
 
 
@@ -114,38 +111,52 @@ public class BookingService {
 
             bookingRequest.approve();
             slot.setFree(false);
-            // reject the other pending requests for this slot here (ADR step)
+            if (!LocalDateTime.of(slot.getDate(), slot.getStartTime()).isAfter(LocalDateTime.now(clock))) {
+                throw new ConflictException("This room slot has already started.");
+            }
+            rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
+            log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
         }
     }
 
+    private void rejectOtherPendingRequests(Long slotId, Long approvedRequestId) {
+        bookingRequestRepository.findByRoomSlotIdAndStatus(slotId, BookingStatus.PENDING)
+                .stream()
+                .filter(other -> !other.getId()
+                        .equals(approvedRequestId))
+                .forEach(BookingRequest::reject);
+    }
 
-    private void requireUserId(String userId) {
+
+    private void requireUserId(Long userId) {
         if (userId == null) {
             throw new UnauthenticatedException();
         }
     }
 
-    private void requireNoActiveRequest(String userId) {
+    private void requireNoActiveRequest(Long userId) {
         getActiveRequest(userId).ifPresent(activeRequest -> {
             throw new ActiveRequestExistsException(activeRequest.getId());
         });
     }
 
     // the combination used by both "start booking" paths
-    private void requireUserWithoutActiveRequest(String userId) {
+    private void requireUserWithoutActiveRequest(Long userId) {
         requireUserId(userId);
         requireNoActiveRequest(userId);
-    } 
+    }
 
-    @Transactional(readOnly = true)
-    public BookingRequest getBookingRequest(Long requestId) {
-        return bookingRequestRepository.findById(requestId).orElseThrow(() ->
+    private BookingRequest getBookingRequest(Long requestId) {
+        return bookingRequestRepository.findWithRoomSlotById(requestId).orElseThrow(() ->
                 new ResourceNotFoundException("Booking request not found: " + requestId));
     }
 
-    @Transactional(readOnly = true)
-    public Optional<BookingRequest> getActiveRequest(String userId) {
-        return bookingRequestRepository.findFirstByUserIdAndStatus(userId, BookingStatus.PENDING);
+    private Optional<BookingRequest> getActiveRequest(Long userId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return bookingRequestRepository
+                .findActiveRequests(userId, ACTIVE_STATUSES, now.toLocalDate(), now.toLocalTime())
+                .stream()
+                .findFirst();
     }
-    
+
 }

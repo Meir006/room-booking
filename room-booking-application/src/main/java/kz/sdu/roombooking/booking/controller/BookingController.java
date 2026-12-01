@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.SessionAttribute;
 
 import jakarta.servlet.http.HttpSession;
 import kz.sdu.roombooking.booking.dto.RoomSearchCriteria;
@@ -32,10 +33,9 @@ public class BookingController {
             HttpSession session,
             @ModelAttribute RoomSearchCriteria criteria,
             @RequestParam(defaultValue = "0") int page,
-            Model model) {
-
-        String userId = (String) session.getAttribute("userId");
-
+            Model model,
+            @SessionAttribute(name = "userId", required = false) Long userId) {
+        
         Page<RoomSlot> roomSlots = bookingService.loadBookingPage(userId, criteria, page);
 
         model.addAttribute("criteria", criteria);
@@ -45,8 +45,9 @@ public class BookingController {
     }
 
     @PostMapping("/create")
-    public String createBooking(@RequestParam Long roomSlotId, HttpSession session) {
-        String userId = (String) session.getAttribute("userId");
+    public String createBooking(@RequestParam Long roomSlotId,
+                                HttpSession session,
+                                @SessionAttribute(name = "userId", required = false) Long userId) {
 
         BookingRequest request = bookingService.createBooking(roomSlotId, userId);
 
@@ -54,12 +55,13 @@ public class BookingController {
     }
 
     @GetMapping("/{requestId}")
-    public String bookingStatus(@PathVariable Long requestId, Model model, HttpSession session) {
-        String userId = (String) session.getAttribute("userId");
+    public String bookingStatus(@PathVariable Long requestId, Model model, HttpSession session,
+                                @SessionAttribute(name = "userId", required = false) Long userId) {
 
         BookingRequest request = bookingService.bookingStatus(requestId, userId);
 
-        model.addAttribute("request", request);
+        model.addAttribute("bookingRequest", request);
+        model.addAttribute("required", BookingService.REQUIRED_CONTRIBUTIONS);
 
         return "booking-status";
     }

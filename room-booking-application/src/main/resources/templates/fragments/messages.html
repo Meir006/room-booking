@@ -1,0 +1,4 @@
+<div th:fragment="messages" class="flashMessage" th:if="${error != null or success != null}">
+    <p class="flashError flash" th:if="${error}" th:text="${error}"></p>
+    <p class="flashSuccess flash" th:if="${success}" th:text="${success}"></p>
+</div>

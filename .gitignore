@@ -41,4 +41,7 @@ application-local.properties
 
 # macOS
 .DS_Store
-**/ .DS_Store
+
+.github
+
+logs

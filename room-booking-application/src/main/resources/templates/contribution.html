@@ -4,27 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Classroom Booking</title>
-    <link rel="stylesheet"
-      href="../static/css/style.css"
-      th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
     <header>
         <h1>Classroom Booking</h1>
         <hr>
         <div id="pageName">
-            <h2 class="pageName">Contribute to Booking</h2>
+            <h2 class="pageName">Contribution requests</h2>
         </div>
     </header>
 
     <div th:replace="~{fragments/id :: userInfo}"></div>
-    
-    <main>
-        <section id="construction">
-            <h1>UNDER CONSTRUCTION</h1>
-        </section>
 
+    <main id="body">
+        <section id="booking">
+            <div class="isNotEmpty" th:if="${not #lists.isEmpty(contributions.content)}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Room</th>
+                            <th>Date</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>From</th>
+                            <th>Contribution Status</th>
+                            <th>Booking Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr th:each="contribution : ${contributions.content}">
+                            <td th:text="${contribution.bookingRequest.roomSlot.room}"></td>
+                            <td th:text="${contribution.bookingRequest.roomSlot.date}"></td>
+                            <td th:text="${contribution.bookingRequest.roomSlot.startTime}"></td>
+                            <td th:text="${contribution.bookingRequest.roomSlot.endTime}"></td>
+                            <td th:text="${contribution.senderId}"></td>
+                            <td th:text="${contribution.status}"></td>
+                            <td th:text="${contribution.bookingRequest.status}"></td>
+                            <td><a th:href="@{/contribution/{id}(id=${contribution.id})}">View</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div id="pagination">
+                    <a th:if="${contributions.hasPrevious()}" th:href="@{/contribution(page=${contributions.number - 1})}"> Previous </a>
+
+                    <div class="pageNum">
+                        <span th:text="${contributions.number + 1}"></span> / <span th:text="${contributions.totalPages}"></span>
+                    </div>
+
+                    <a th:if="${contributions.hasNext()}" th:href="@{/contribution(page=${contributions.number + 1})}"> Next </a>
+                </div>
+            </div>
+
+            <p th:if="${#lists.isEmpty(contributions.content)}" id="none">
+                You have no contribution requests.
+            </p>
+        </section>
     </main>
-    
 </body>
 </html>

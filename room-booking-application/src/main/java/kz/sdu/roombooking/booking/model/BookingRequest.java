@@ -28,7 +28,7 @@ public class BookingRequest {
     private Long version;
 
     @Column(nullable = false)
-    private String userId;
+    private Long userId;
 
     private int contributions = 0;
 
@@ -47,7 +47,7 @@ public class BookingRequest {
         };
     }
 
-    public BookingRequest(RoomSlot roomSlot, String userId) {
+    public BookingRequest(RoomSlot roomSlot, Long userId) {
         this.roomSlot = roomSlot;
         this.userId = userId;
     }
@@ -58,5 +58,14 @@ public class BookingRequest {
 
     public void approve() {
         state.approve(this);
+    }
+
+    public void reject() {
+        state.reject(this);
+    }
+
+    // on BookingRequest
+    public boolean isPending() {
+        return status == BookingStatus.PENDING;
     }
 }
