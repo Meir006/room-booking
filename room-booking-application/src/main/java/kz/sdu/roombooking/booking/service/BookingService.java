@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,7 @@ import kz.sdu.roombooking.booking.repository.BookingRequestRepository;
 import kz.sdu.roombooking.booking.repository.RoomSlotRepository;
 import kz.sdu.roombooking.booking.repository.RoomSlotSpecification;
 import kz.sdu.roombooking.contribution.service.ContributionAutoDeclineService;
+import kz.sdu.roombooking.notification.event.BookingResultEvent;
 import kz.sdu.roombooking.exception.ActiveRequestExistsException;
 import kz.sdu.roombooking.exception.ConflictException;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
@@ -44,6 +46,7 @@ public class BookingService {
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
     private final ContributionAutoDeclineService contributionAutoDeclineService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     private Page<RoomSlot> searchRooms(
@@ -117,17 +120,21 @@ public class BookingService {
             if (!LocalDateTime.of(slot.getDate(), slot.getStartTime()).isAfter(LocalDateTime.now(clock))) {
                 throw new ConflictException("This room slot has already started.");
             }
-            List<Long> closedRequestIds = new ArrayList<>(
-                    rejectOtherPendingRequests(slot.getId(), bookingRequest.getId()));
+            List<BookingRequest> rejected = rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
+            List<Long> closedRequestIds = new ArrayList<>(rejected.stream().map(BookingRequest::getId).toList());
             closedRequestIds.add(bookingRequest.getId());
             // nobody can contribute to these booking requests any more
             contributionAutoDeclineService.declinePendingFor(closedRequestIds);
+
+            // the emails are sent after the commit
+            eventPublisher.publishEvent(BookingResultEvent.from(bookingRequest));
+            rejected.forEach(request -> eventPublisher.publishEvent(BookingResultEvent.from(request)));
             log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
         }
     }
 
-    // returns the ids of the requests that were rejected
-    private List<Long> rejectOtherPendingRequests(Long slotId, Long approvedRequestId) {
+    // returns the requests that were rejected
+    private List<BookingRequest> rejectOtherPendingRequests(Long slotId, Long approvedRequestId) {
         List<BookingRequest> others = bookingRequestRepository
                 .findByRoomSlotIdAndStatus(slotId, BookingStatus.PENDING)
                 .stream()
@@ -135,7 +142,7 @@ public class BookingService {
                 .toList();
 
         others.forEach(BookingRequest::reject);
-        return others.stream().map(BookingRequest::getId).toList();
+        return others;
     }
 
 

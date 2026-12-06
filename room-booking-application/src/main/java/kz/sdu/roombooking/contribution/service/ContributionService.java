@@ -3,6 +3,7 @@ package kz.sdu.roombooking.contribution.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,7 @@ import kz.sdu.roombooking.exception.ContributionClosedException;
 import kz.sdu.roombooking.exception.ContributionNotAllowedException;
 import kz.sdu.roombooking.exception.ResourceNotFoundException;
 import kz.sdu.roombooking.exception.UnauthenticatedException;
+import kz.sdu.roombooking.notification.event.ContributionRequestedEvent;
 import kz.sdu.roombooking.university.UniversityClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +37,7 @@ public class ContributionService {
     private final ContributionRequestRepository contributionRequestRepository;
     private final BookingService bookingService;
     private final UniversityClient universityClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<ContributionRequest> loadContributionPage(Long userId, int page) {
@@ -75,6 +78,7 @@ public class ContributionService {
                 new ContributionRequest(bookingRequest, senderId, receiverId, text));
         log.info("User {} sent contribution request {} to user {} for booking {}",
                 senderId, saved.getId(), receiverId, bookingRequestId);
+        eventPublisher.publishEvent(ContributionRequestedEvent.from(saved));   // the email is sent after the commit
 
         return saved;
     }

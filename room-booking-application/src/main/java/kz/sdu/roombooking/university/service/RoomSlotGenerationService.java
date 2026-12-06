@@ -25,12 +25,14 @@ import kz.sdu.roombooking.booking.repository.RoomSlotRepository;
 import kz.sdu.roombooking.booking.repository.RoomSlotSpecification;
 import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
 import kz.sdu.roombooking.contribution.service.ContributionAutoDeclineService;
+import kz.sdu.roombooking.notification.event.BookingResultEvent;
 import kz.sdu.roombooking.university.UniversityClient;
 import kz.sdu.roombooking.university.dto.UniRoom;
 import kz.sdu.roombooking.university.dto.UniTakenTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -54,6 +56,7 @@ public class RoomSlotGenerationService {
     private final BookingRequestRepository bookingRequestRepository;
     private final ContributionRequestRepository contributionRequestRepository;
     private final ContributionAutoDeclineService contributionAutoDeclineService;
+    private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -200,16 +203,18 @@ public class RoomSlotGenerationService {
     }
 
     private int rejectOpenRequests(List<BookingRequest> requests) {
-        List<Long> rejectedIds = new ArrayList<>();
+        List<BookingRequest> rejected = new ArrayList<>();
         for (BookingRequest request : requests) {
             if (request.getStatus() != BookingStatus.REJECTED) {   // pending or approved
                 request.administrativeReject(RejectionReason.ROOM_UNAVAILABLE);
-                rejectedIds.add(request.getId());
+                rejected.add(request);
             }
         }
         // the unanswered contribution requests of these bookings are declined too
-        contributionAutoDeclineService.declinePendingFor(rejectedIds);
-        return rejectedIds.size();
+        contributionAutoDeclineService.declinePendingFor(rejected.stream().map(BookingRequest::getId).toList());
+        // the students are told by email after the commit
+        rejected.forEach(request -> eventPublisher.publishEvent(BookingResultEvent.from(request)));
+        return rejected.size();
     }
 
     private List<RoomSlot> buildSlots(List<UniRoom> rooms, List<UniTakenTime> taken,
