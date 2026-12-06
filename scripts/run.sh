@@ -9,8 +9,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-UNI_DIR="$ROOT_DIR/uni-external-service"
-APP_DIR="$ROOT_DIR/room-booking-application"
+APP_ROOT="$ROOT_DIR/source" 
+UNI_DIR="$APP_ROOT/uni-external-service"
+APP_DIR="$APP_ROOT/room-booking-application"
 LOG_DIR="$ROOT_DIR/logs"
 UNI_PORT=8001
 UNI_LOG="$LOG_DIR/uni-service.log"

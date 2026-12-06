@@ -71,7 +71,6 @@ class BookingServiceTest {
         return roomSlots.save(new RoomSlot(room, DAY, LocalTime.of(9, 30), LocalTime.of(10, 30)));
     }
 
-    // the owner asks the receiver to contribute and the receiver accepts
     private void askAndAccept(Long bookingRequestId, Long receiver) {
         ContributionRequest asked = contributionService.sendRequest(bookingRequestId, OWNER, receiver, "Please help");
         contributionService.accept(asked.getId(), receiver);
@@ -88,7 +87,7 @@ class BookingServiceTest {
         assertEquals(BookingStatus.PENDING, request.getStatus());
         assertEquals(0, request.getContributions());
         assertEquals(OWNER, request.getUserId());
-        assertTrue(roomSlots.findById(slot.getId()).orElseThrow().isFree());   // taken only once approved
+        assertTrue(roomSlots.findById(slot.getId()).orElseThrow().isFree());
 
         System.out.println("\n\n SUCCESS: Booking request created \n\n");
     }
@@ -117,12 +116,9 @@ class BookingServiceTest {
 
         System.out.println("\n\n SUCCESS: Another booking request rejected \n\n");
 
-        // nobody can answer the competitor's contribution request any more, so it was declined
-        assertEquals(ContributionStatus.DECLINED,
-                contributionRequests.findById(competitorsAsk.getId()).orElseThrow().getStatus());
-        // the contributions that made the booking succeed stay accepted
-        assertEquals(1, contributionRequests
-                .findAllByReceiverIdAndStatus(240107001L, ContributionStatus.ACCEPTED).size());
+        assertEquals(ContributionStatus.DECLINED, contributionRequests.findById(competitorsAsk.getId()).orElseThrow().getStatus());
+
+        assertEquals(1, contributionRequests.findAllByReceiverIdAndStatus(240107001L, ContributionStatus.ACCEPTED).size());
 
         System.out.println("\n\n SUCCESS: All leftover contributions were denied, accepted stay accepted \n\n");
     }
@@ -157,7 +153,7 @@ class BookingServiceTest {
         // the fixed "now" is 2026-12-07 10:00, so this slot ended an hour ago
         RoomSlot endedSlot = roomSlots.save(new RoomSlot("A101", LocalDate.of(2026, 12, 7),
                 LocalTime.of(8, 0), LocalTime.of(9, 0)));
-        bookingRequests.save(new BookingRequest(endedSlot, OWNER));   // still PENDING, but over
+        bookingRequests.save(new BookingRequest(endedSlot, OWNER));
 
         BookingRequest next = bookingService.createBooking(freeSlot("A102").getId(), OWNER);
 

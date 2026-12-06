@@ -1,6 +1,5 @@
 package kz.sdu.roombooking.contribution.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.client.ResourceAccessException;
 
-// ContributionService.sendRequest with every dependency mocked: fast tests of the rules around a request.
 class ContributionServiceTest {
 
     private static final long SENDER = 240107038L;
