@@ -176,3 +176,29 @@ Alternatively, run `RoomBookingApplication.java` from your IDE with the `DB_PASS
 | `uvicorn: command not found` | Use `python -m uvicorn ...` or the start script. |
 | Port 8001 or 8080 already in use | Stop the other process using it, or a previous run that is still open. |
 | Script cannot find PostgreSQL inside WSL | Run the script from Git Bash on Windows when PostgreSQL is installed on Windows. |
+
+## 3. Email notifications (optional)
+
+The app emails students when they receive a contribution request and when their booking is approved or rejected. A student's address is `<student id>@<domain>`, for example `240107010@unimail.com`.
+
+Without a mail server the app still works and simply sends no emails. To try it locally, run [Mailpit](https://github.com/axllent/mailpit), a fake mail server that catches all emails instead of delivering them. Its inbox is at http://localhost:8025.
+
+Then set these variables in the same terminal before starting the app:
+
+```bash
+export SPRING_MAIL_HOST=localhost
+export SPRING_MAIL_PORT=1025
+export DB_PASSWORD=your_postgres_password
+./scripts/run.sh
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SPRING_MAIL_HOST` | not set | Mail server. If it is not set, no emails are sent. |
+| `SPRING_MAIL_PORT` | 25 | Mail server port (Mailpit uses 1025) |
+| `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | not set | Login for a real mail server (not needed for Mailpit) |
+| `MAIL_DOMAIN` | `unimail.com` | Domain of the student addresses |
+| `MAIL_FROM` | `no-reply@unimail.com` | Sender address |
+| `APP_BASE_URL` | `http://localhost:8080` | Base of the links in the emails |
+
+> **Warning:** with a real mail server, emails go to real addresses at `MAIL_DOMAIN`. For testing, use Mailpit.
