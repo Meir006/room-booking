@@ -169,7 +169,9 @@ Alternatively, run `RoomBookingApplication.java` from your IDE with the `DB_PASS
 
 The app emails students when they receive a contribution request and when their booking is approved or rejected. A student's address is `<student id>@<domain>`, for example `240107010@unimail.com`.
 
-Without a mail server the app still works and simply sends no emails. To try it locally, run [Mailpit](https://github.com/axllent/mailpit), a fake mail server that catches all emails instead of delivering them. Its inbox is at http://localhost:8025.
+Without a mail server the app still works and simply sends no emails. To try it locally, run [Mailpit](https://github.com/axllent/mailpit), a fake mail server that catches all emails instead of delivering them.
+
+Run it in a seperate terminal before running the application, and open http://localhost:8025 in a seperate browser tab. Thats where the mails will go.
 
 Then set these variables in the same terminal before starting the app:
 
