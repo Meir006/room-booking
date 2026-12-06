@@ -12,9 +12,8 @@
 set -uo pipefail   # no "set -e": a failing Java suite must not skip the Python suite
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_ROOT="$ROOT_DIR/source" 
-UNI_DIR="$APP_ROOT/uni-external-service"
-APP_DIR="$APP_ROOT/room-booking-application"
+UNI_DIR="$ROOT_DIR/uni-external-service"
+APP_DIR="$ROOT_DIR/room-booking-application"
 
 # --- 1) Java tests ----------------------------------------------------------
 echo
