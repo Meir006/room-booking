@@ -24,6 +24,7 @@ import kz.sdu.roombooking.booking.repository.BookingRequestRepository;
 import kz.sdu.roombooking.booking.repository.RoomSlotRepository;
 import kz.sdu.roombooking.booking.repository.RoomSlotSpecification;
 import kz.sdu.roombooking.contribution.repository.ContributionRequestRepository;
+import kz.sdu.roombooking.contribution.service.ContributionAutoDeclineService;
 import kz.sdu.roombooking.university.UniversityClient;
 import kz.sdu.roombooking.university.dto.UniRoom;
 import kz.sdu.roombooking.university.dto.UniTakenTime;
@@ -52,6 +53,7 @@ public class RoomSlotGenerationService {
     private final RoomSlotRepository roomSlotRepository;
     private final BookingRequestRepository bookingRequestRepository;
     private final ContributionRequestRepository contributionRequestRepository;
+    private final ContributionAutoDeclineService contributionAutoDeclineService;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -198,14 +200,16 @@ public class RoomSlotGenerationService {
     }
 
     private int rejectOpenRequests(List<BookingRequest> requests) {
-        int rejected = 0;
+        List<Long> rejectedIds = new ArrayList<>();
         for (BookingRequest request : requests) {
             if (request.getStatus() != BookingStatus.REJECTED) {   // pending or approved
                 request.administrativeReject(RejectionReason.ROOM_UNAVAILABLE);
-                rejected++;
+                rejectedIds.add(request.getId());
             }
         }
-        return rejected;
+        // the unanswered contribution requests of these bookings are declined too
+        contributionAutoDeclineService.declinePendingFor(rejectedIds);
+        return rejectedIds.size();
     }
 
     private List<RoomSlot> buildSlots(List<UniRoom> rooms, List<UniTakenTime> taken,

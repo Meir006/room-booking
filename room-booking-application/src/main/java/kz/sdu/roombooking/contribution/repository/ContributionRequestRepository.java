@@ -1,6 +1,7 @@
 package kz.sdu.roombooking.contribution.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,9 @@ public interface ContributionRequestRepository extends JpaRepository<Contributio
         Long receiverId, ContributionStatus status, BookingStatus bookingStatus);
         
     List<ContributionRequest> findAllByReceiverIdAndStatus(Long receiverId, ContributionStatus status);
+
+    List<ContributionRequest> findAllByBookingRequestIdInAndStatus(
+        Collection<Long> bookingRequestIds, ContributionStatus status);
 
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
