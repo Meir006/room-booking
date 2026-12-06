@@ -2,13 +2,12 @@
 App lets students book empty rooms safely while locking taken slots. Built with Spring Boot, Python and PostgreSQL.
 
 ## Team
-Name                 |       ID
 
-Turgunbay Meiirbek   |   240107022
-
-Daulet Aladi         |   240107102
-
-Jubanissov Daniyar   |   240107038
+| Name | ID |
+|---|---|
+| Turgunbay Meiirbek   |   240107022
+| Daulet Aladi         |   240107102
+| Jubanissov Daniyar   |   240107038
 
 
 
@@ -204,3 +203,26 @@ export DB_PASSWORD=your_postgres_password
 | `uvicorn: command not found` | Use `python -m uvicorn ...` or the start script. |
 | Port 8001 or 8080 already in use | Stop the other process using it, or a previous run that is still open. |
 | Script cannot find PostgreSQL inside WSL | Run the script from Git Bash on Windows when PostgreSQL is installed on Windows. |
+
+# Automated tests
+
+## Run the tests
+
+The tests need **only JDK 21+ and Maven**. They do not need PostgreSQL, the university service, a password or any environment variable: the database is an in-memory H2 database (test dependency in `pom.xml`, settings in `src/test/resources/application-test.properties`), and the university service is replaced by a mock.
+
+**Booking application (Java, JUnit 5):**
+
+```bash
+cd room-booking-application
+mvn test
+```
+
+**University service (Python, pytest):**
+
+```bash
+cd uni-external-service
+python -m pip install -r requirements.txt
+python -m pytest -v
+```
+
+A successful run ends with `Tests run: ..., Failures: 0, Errors: 0` and `BUILD SUCCESS` (Maven), or `... passed` (pytest).
