@@ -68,7 +68,12 @@
                 <span th:text="${bookingRequest.roomSlot.endTime}"></span>.
             </p>
 
-            <p class="statusNote" th:if="${bookingRequest.status.name() == 'REJECTED'}">
+            <p class="statusNote" th:if="${bookingRequest.status.name() == 'REJECTED' and bookingRequest.roomUnavailable}">
+                This room is no longer available at the chosen time.
+                You can request a different room from the booking page.
+            </p>
+
+            <p class="statusNote" th:if="${bookingRequest.status.name() == 'REJECTED' and !bookingRequest.roomUnavailable}">
                 Another request for this room and time was approved first.
                 You can request a different room from the booking page.
             </p>

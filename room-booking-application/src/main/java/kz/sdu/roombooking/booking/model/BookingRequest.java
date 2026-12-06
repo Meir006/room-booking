@@ -35,6 +35,10 @@ public class BookingRequest {
     @Enumerated(EnumType.STRING)
     private BookingStatus status = BookingStatus.PENDING;
 
+    // why the request was rejected; empty for older rejected rows and for requests that were not rejected
+    @Enumerated(EnumType.STRING)
+    private RejectionReason rejectionReason;
+
     @Transient
     private BookingState state = new PendingState();
 
@@ -62,6 +66,15 @@ public class BookingRequest {
 
     public void reject() {
         state.reject(this);
+    }
+
+    public void administrativeReject(RejectionReason reason) {
+        state.administrativeReject(this, reason);
+    }
+
+    // used by booking-status.html to pick the rejection message
+    public boolean isRoomUnavailable() {
+        return rejectionReason == RejectionReason.ROOM_UNAVAILABLE;
     }
 
     // on BookingRequest
