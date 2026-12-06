@@ -165,18 +165,6 @@ mvn spring-boot:run
 ```
 Alternatively, run `RoomBookingApplication.java` from your IDE with the `DB_PASSWORD` environment variable set.
 
-## Troubleshooting
-
-| Problem | Cause and fix |
-|---|---|
-| `release version 21 not supported` | Maven is using a JDK older than 21. Install JDK 21 or newer and set `JAVA_HOME` to it. |
-| `Connection to localhost:5432 refused` | PostgreSQL is not running. Start the PostgreSQL service. |
-| `password authentication failed` | `DB_PASSWORD` (or `DB_USERNAME`) is wrong. |
-| `database "room-booking" does not exist` | Create the database (step 1). |
-| `uvicorn: command not found` | Use `python -m uvicorn ...` or the start script. |
-| Port 8001 or 8080 already in use | Stop the other process using it, or a previous run that is still open. |
-| Script cannot find PostgreSQL inside WSL | Run the script from Git Bash on Windows when PostgreSQL is installed on Windows. |
-
 ## 3. Email notifications (optional)
 
 The app emails students when they receive a contribution request and when their booking is approved or rejected. A student's address is `<student id>@<domain>`, for example `240107010@unimail.com`.
@@ -202,3 +190,15 @@ export DB_PASSWORD=your_postgres_password
 | `APP_BASE_URL` | `http://localhost:8080` | Base of the links in the emails |
 
 > **Warning:** with a real mail server, emails go to real addresses at `MAIL_DOMAIN`. For testing, use Mailpit.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `release version 21 not supported` | Maven is using a JDK older than 21. Install JDK 21 or newer and set `JAVA_HOME` to it. |
+| `Connection to localhost:5432 refused` | PostgreSQL is not running. Start the PostgreSQL service. |
+| `password authentication failed` | `DB_PASSWORD` (or `DB_USERNAME`) is wrong. |
+| `database "room-booking" does not exist` | Create the database (step 1). |
+| `uvicorn: command not found` | Use `python -m uvicorn ...` or the start script. |
+| Port 8001 or 8080 already in use | Stop the other process using it, or a previous run that is still open. |
+| Script cannot find PostgreSQL inside WSL | Run the script from Git Bash on Windows when PostgreSQL is installed on Windows. |
