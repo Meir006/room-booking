@@ -4,6 +4,7 @@ The data itself lives in seed_data.py.
 """
 import datetime as dt
 
+from change_feed import install_triggers
 from database import Base, SessionLocal, engine
 from models import ClassMeeting, Enrollment, Room, Student
 from security import hash_password
@@ -48,3 +49,5 @@ def init_db() -> None:
     with SessionLocal() as db:
         seed_students(db)
         seed_timetable(db)
+    # after the seed, so filling an empty database does not report itself as a change
+    install_triggers(engine)

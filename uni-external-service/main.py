@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from change_feed import build_watcher
 from database import Base, SessionLocal, get_db
 from events import (
     StudentLoggedIn,
@@ -67,7 +68,11 @@ class TakenTimeResponse(BaseModel):
 async def lifespan(app: FastAPI):
     # Runs once when the service starts: create the tables and seed mock data.
     init_db()
+    # tells the booking application when rooms or classes change
+    watcher = build_watcher()
+    watcher.start()
     yield
+    watcher.stop()
 
 
 app = FastAPI(title="Uni External Service", version="1.2.0", lifespan=lifespan)

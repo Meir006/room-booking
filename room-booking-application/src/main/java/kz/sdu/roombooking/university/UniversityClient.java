@@ -4,6 +4,7 @@ import kz.sdu.roombooking.university.dto.UniLoginResponse;
 import kz.sdu.roombooking.university.dto.UniRoom;
 import kz.sdu.roombooking.university.dto.UniTakenTime;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,11 @@ public class UniversityClient {
                 .uri("/api/uni/rooms")
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<UniRoom>>() {});
+    }
+
+    // called when the university says something changed, so the next getRooms() asks the service again
+    @CacheEvict(value = "rooms", allEntries = true)
+    public void evictRoomsCache() {
     }
 
     public List<UniTakenTime> getTaken(LocalDate from, LocalDate to) {

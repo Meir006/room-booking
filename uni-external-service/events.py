@@ -16,6 +16,23 @@ class StudentLoggedIn:
     occurred_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+@dataclass(frozen=True)
+class TimetableChanged:
+    """Rooms or classes changed: the booking application should refresh its room slots."""
+    tables: tuple
+    event_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    event_type: str = "TimetableChanged"
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def to_payload(self) -> dict:
+        return {
+            "event_id": self.event_id,
+            "event_type": self.event_type,
+            "tables": list(self.tables),
+            "occurred_at": self.occurred_at.isoformat(),
+        }
+
+
 class InProcessEventBus:
     def __init__(self) -> None:
         self._subscribers: Dict[Type, List[Callable]] = {}

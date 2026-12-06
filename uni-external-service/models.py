@@ -1,5 +1,5 @@
 """Database tables of the university service."""
-from sqlalchemy import Column, ForeignKey, Integer, String, Time
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Time, func
 
 from database import Base
 
@@ -42,3 +42,17 @@ class Enrollment(Base):
 
     student_id = Column(String, ForeignKey("students.student_id"), primary_key=True)
     class_meeting_id = Column(Integer, ForeignKey("class_meetings.id"), primary_key=True)
+
+
+class ChangeLog(Base):
+    """One row for every change to the rooms or class_meetings tables.
+
+    Database triggers write these rows (see change_feed.py), so changes are noticed even when someone
+    edits uni.db directly. The watcher turns the rows into one event for the booking application.
+    """
+    __tablename__ = "change_log"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    table_name = Column(String, nullable=False)
+    operation = Column(String, nullable=False)       # INSERT, UPDATE or DELETE
+    changed_at = Column(DateTime, nullable=False, server_default=func.now())

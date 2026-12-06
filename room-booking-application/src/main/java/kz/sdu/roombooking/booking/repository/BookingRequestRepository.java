@@ -25,6 +25,9 @@ public interface BookingRequestRepository extends JpaRepository<BookingRequest, 
     @EntityGraph(attributePaths = "roomSlot")
     Optional<BookingRequest> findWithRoomSlotById(Long id);
 
+    @EntityGraph(attributePaths = "roomSlot")
+    List<BookingRequest> findAllByRoomSlotDateBetween(LocalDate from, LocalDate to);
+
     @Query("""
             select r from BookingRequest r
             where r.userId = :userId
