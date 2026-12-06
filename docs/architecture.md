@@ -1,7 +1,7 @@
 # Revised Architecture
 
 ## Container diagram:
-![Container_diagram.jpg](docs/diagrams/Container_diagram.jpg)
+![Container_diagram.jpg](diagrams/Container_diagram.jpg)
 
 ## Component Diagram
 

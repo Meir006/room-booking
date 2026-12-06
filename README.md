@@ -13,7 +13,7 @@ App lets students book empty rooms safely while locking taken slots. Built with 
 See in README.md in source folder
 
 ## Architecture documentation
-All of the documentation is in [here](tree/develop/docs)
+All of the documentation is in [here](docs)
 
 ## Known limitation
 - **No professor side.** The professor role, which was supposed to have its own handling of user requests, is not implemented. Only students can use the application.
