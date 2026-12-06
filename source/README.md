@@ -1,18 +1,3 @@
-
-
-
-
-# Container diagram:
-![Container_diagram.jpg](room-booking-application/src/main/resources/Container_diagram.jpg)
-
-
-
-
-# Architecture style
-The architecture we are using is Layered Modular Monolith. The Layered architecture was chosen due to the fixed order of access flow, and Modular Monolith architecture was added since some layers have to consist of several modules, hence the combination of the 2.
-
-
-
 # Setup
 
 Requirements:
