@@ -16,6 +16,6 @@ The reason behind that is the fact, that adding functionality for them on top of
 ## Contributions
 | Name | Contribution | Repository Evidence |
 |---|---|---|
-| Turgunbay Meiirbek   |   |
-| Daulet Aladi         |   |
-| Jubanissov Daniyar   |   |
+| Turgunbay Meiirbek   | University DB App Integration, Contribution service, Contribution controller, Contribution repository, all diagrams | /university/.java files, /contribution/.java files, inages in /docs
+| Daulet Aladi         | Developed frontend, supervised process and fixed errors, implemented mail, wrote most of the documentation, worked on booking logic, wrote tests for booking and contribution service logic | html, css files, the /booking/.java files, /notification/.java files, all of the .md files, test/booking,  test/contribution, test/notification 
+| Jubanissov Daniyar   | Developed external university service | /uni-external-service/.py files
