@@ -4,10 +4,10 @@
 ![Container_diagram.jpg](diagrams/Container_diagram.jpg)
 
 ## Component Diagram
-![Component_diagram.jpg](diagrams/Component_diagram.jpg)
+![Component_diagram.jpg](diagrams/Component_Diagram.jpg)
 
 ## Deployment Diagram
-![Deployment_diagram.jpg](diagrams/Deployment_diagram.jpg)
+![Deployment_diagram.jpg](diagrams/Deployment_Diagram.jpg)
 
 ##  Changes since Milestone 3
 The main change was the removal of professors from the system.
