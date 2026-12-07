@@ -20,12 +20,10 @@ public class UniversityClient {
 
     private final RestClient restClient;
 
-    // RestClient.Builder -> snake case used
     public UniversityClient(RestClient.Builder builder, @Value("${uni.base-url}") String baseUrl) {
         this.restClient = builder.baseUrl(baseUrl).build();
     }
 
-    // an empty answer is never cached, so a half-started university service cannot block slots for an hour
     @Cacheable(value = "rooms", unless = "#result == null || #result.isEmpty()")
     public List<UniRoom> getRooms() {
         return restClient.get()
@@ -34,10 +32,8 @@ public class UniversityClient {
                 .body(new ParameterizedTypeReference<List<UniRoom>>() {});
     }
 
-    // called when the university says something changed, so the next getRooms() asks the service again
     @CacheEvict(value = "rooms", allEntries = true)
-    public void evictRoomsCache() {
-    }
+    public void evictRoomsCache() {}
 
     public List<UniTakenTime> getTaken(LocalDate from, LocalDate to) {
         return restClient.get()
@@ -49,7 +45,6 @@ public class UniversityClient {
                 .body(new ParameterizedTypeReference<List<UniTakenTime>>() {});
     }
 
-    /** True if the university knows this student ID (used to validate contribution recipients). */
     public boolean studentExists(String studentId) {
         try {
             restClient.get()

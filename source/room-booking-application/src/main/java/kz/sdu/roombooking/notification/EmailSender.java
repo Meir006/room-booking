@@ -10,12 +10,11 @@ import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
 
-// sends a plain text email to a student; the address is "<student id>@<domain>"
 @Slf4j
 @Service
 public class EmailSender {
 
-    private final JavaMailSender mailSender;   // null when no mail server is configured
+    private final JavaMailSender mailSender;
     private final String domain;
     private final String from;
 
@@ -39,7 +38,6 @@ public class EmailSender {
         return studentId + "@" + domain;
     }
 
-    // never throws: a mail problem must not break a booking
     public void send(Long studentId, String subject, String text) {
         if (mailSender == null) {
             return;
