@@ -22,7 +22,5 @@ public class RejectedState implements BookingState {
     }
 
     @Override
-    public void administrativeReject(BookingRequest request, RejectionReason reason) {
-        // already rejected: nothing to do, and the first reason stays
-    }
+    public void administrativeReject(BookingRequest request, RejectionReason reason) {}
 }

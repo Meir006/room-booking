@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// the university service calls this when its timetable or rooms change
 @Slf4j
 @RestController
 @RequestMapping("/internal/university")

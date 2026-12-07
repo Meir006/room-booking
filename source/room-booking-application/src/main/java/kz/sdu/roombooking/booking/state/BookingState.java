@@ -11,6 +11,5 @@ public interface BookingState {
 
     void reject(BookingRequest request);
 
-    // rejection by the system (not by the normal flow): works from any state and never throws
     void administrativeReject(BookingRequest request, RejectionReason reason);
 }

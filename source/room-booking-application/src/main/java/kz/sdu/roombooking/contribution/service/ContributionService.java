@@ -53,7 +53,6 @@ public class ContributionService {
                                            Long receiverId, String message) {
         requireUserId(senderId);
 
-        // also checks that the booking request belongs to the sender
         BookingRequest bookingRequest = bookingService.bookingStatus(bookingRequestId, senderId);
 
         if (bookingRequest.getStatus() != BookingStatus.PENDING) {
@@ -78,7 +77,7 @@ public class ContributionService {
                 new ContributionRequest(bookingRequest, senderId, receiverId, text));
         log.info("User {} sent contribution request {} to user {} for booking {}",
                 senderId, saved.getId(), receiverId, bookingRequestId);
-        eventPublisher.publishEvent(ContributionRequestedEvent.from(saved));   // the email is sent after the commit
+        eventPublisher.publishEvent(ContributionRequestedEvent.from(saved));
 
         return saved;
     }
@@ -107,7 +106,6 @@ public class ContributionService {
         bookingService.addContribution(bookingRequest.getId());
         log.info("User {} accepted contribution {}", userId, contributionId);
 
-        // still contributing to an open booking: this student cannot take other requests
         if (bookingRequest.getStatus() == BookingStatus.PENDING) {
             return declineOtherPending(userId, contributionId);
         }
@@ -169,7 +167,6 @@ public class ContributionService {
         requireNoActiveContribution(userId);
     }
 
-    // the recipient must be a student the university knows
     private void requireRealStudent(Long bookingRequestId, Long receiverId) {
         boolean exists;
         try {

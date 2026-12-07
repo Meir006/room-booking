@@ -60,33 +60,63 @@ public class RoomSlotGenerationService {
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
-    // false until one refresh has worked: lets retryIfFailed() try again when the university was down at startup
     private volatile boolean lastRefreshSucceeded = false;
 
-    // university events: many events in a row (a bulk change) lead to one refresh
     private final Object debounceLock = new Object();
     private final ScheduledExecutorService debounceExecutor = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "uni-event-refresh");
-        thread.setDaemon(true);
         return thread;
     });
     private ScheduledFuture<?> pendingRefresh;
 
     private record SlotKey(String room, LocalDate day, LocalTime start) {}
 
+    @Scheduled(initialDelay = RETRY_DELAY_MS, fixedDelay = RETRY_DELAY_MS)
+    public void retryIfFailed() {
+        if (!lastRefreshSucceeded) {
+            refresh();
+        }
+    }
+
+    public void requestRefresh() {
+        synchronized (debounceLock) {
+            if (pendingRefresh != null) {
+                pendingRefresh.cancel(false);
+            }
+            pendingRefresh = debounceExecutor.schedule(this::refreshAfterUniversityChange,
+                    EVENT_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private void refreshAfterUniversityChange() {
+        try {
+            log.info("University reported a change, refreshing room slots");
+            universityClient.evictRoomsCache();
+            refresh();
+        } catch (RuntimeException e) {
+            log.error("Refresh after a university change failed", e);
+            lastRefreshSucceeded = false;
+        }
+    }
+
+    @PreDestroy
+    void stopExecutor() {
+        debounceExecutor.shutdownNow();
+    }
+
     @EventListener(ApplicationReadyEvent.class)   // at the start of the application
     @Scheduled(cron = "0 0 3 * * *")              // every day at 3:00 we refresh
     public synchronized void refresh() {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate today = now.toLocalDate();
-        LocalDate from = today.plusDays(RoomSlotSpecification.MIN_DAYS_AHEAD);   // the first day that can be booked
+        LocalDate from = today.plusDays(RoomSlotSpecification.MIN_DAYS_AHEAD);
         LocalDate to = today.plusDays(TO_OFFSET_DAYS);
 
         List<UniRoom> rooms;
         List<UniTakenTime> taken;
         try {
-            rooms = universityClient.getRooms();          // step 1
-            taken = universityClient.getTaken(today, to); // step 2: from today, so slots that are already there are checked too
+            rooms = universityClient.getRooms();
+            taken = universityClient.getTaken(today, to);
         } catch (RestClientException e) {
             log.warn("University service unavailable, slots not refreshed: {}", e.getMessage());
             lastRefreshSucceeded = false;
@@ -102,7 +132,6 @@ public class RoomSlotGenerationService {
         try {
             applyUniversityData(now, from, to, rooms, taken);
         } catch (DataAccessException e) {
-            // for example a student booked a slot at the very moment it was changed: the next try will work
             log.warn("Room slots not refreshed because of a database problem, will retry: {}", e.getMessage());
             lastRefreshSucceeded = false;
             return;
@@ -111,60 +140,21 @@ public class RoomSlotGenerationService {
         log.info("Room slots refreshed for {} to {} ({} rooms)", from, to, rooms.size());
     }
 
-    // if the university service was not reachable, try again every 5 minutes until it works
-    @Scheduled(initialDelay = RETRY_DELAY_MS, fixedDelay = RETRY_DELAY_MS)
-    public void retryIfFailed() {
-        if (!lastRefreshSucceeded) {
-            refresh();
-        }
-    }
-
-    // called when the university says its timetable or rooms changed: refresh in a moment, once for a burst of events
-    public void requestRefresh() {
-        synchronized (debounceLock) {
-            if (pendingRefresh != null) {
-                pendingRefresh.cancel(false);
-            }
-            pendingRefresh = debounceExecutor.schedule(this::refreshAfterUniversityChange,
-                    EVENT_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
-        }
-    }
-
-    private void refreshAfterUniversityChange() {
-        try {
-            log.info("University reported a change, refreshing room slots");
-            universityClient.evictRoomsCache();   // rooms may have changed too
-            refresh();
-        } catch (RuntimeException e) {
-            // never let an exception stop the executor thread
-            log.error("Refresh after a university change failed", e);
-            lastRefreshSucceeded = false;
-        }
-    }
-
-    @PreDestroy
-    void stopExecutor() {
-        debounceExecutor.shutdownNow();
-    }
-
-    // the HTTP calls are finished here, so the database transaction stays short
     private void applyUniversityData(LocalDateTime now, LocalDate from, LocalDate to,
                                      List<UniRoom> rooms, List<UniTakenTime> taken) {
         transactionTemplate.executeWithoutResult(status -> {
             deleteOldSlots(now.toLocalDate());
             reconcileExistingSlots(now, to, rooms, taken);
-            roomSlotRepository.saveAll(buildSlots(rooms, taken, from, to));  // steps 3-5
+            roomSlotRepository.saveAll(buildSlots(rooms, taken, from, to));
         });
     }
 
-    // sequence: dependent ones then dependencies
     private void deleteOldSlots(LocalDate before) {
         contributionRequestRepository.deleteByRoomSlotDateBefore(before);
         bookingRequestRepository.deleteByRoomSlotDateBefore(before);
         roomSlotRepository.deleteByDateBefore(before);
     }
 
-    // slots that are already in the db may have been taken by a new class (or freed by a cancelled one)
     private void reconcileExistingSlots(LocalDateTime now, LocalDate to,
                                         List<UniRoom> rooms, List<UniTakenTime> taken) {
         LocalDate today = now.toLocalDate();
@@ -177,7 +167,7 @@ public class RoomSlotGenerationService {
         List<RoomSlot> slotsToDelete = new ArrayList<>();
         for (RoomSlot slot : roomSlotRepository.findByDateBetween(today, to)) {
             if (LocalDateTime.of(slot.getDate(), slot.getEndTime()).isBefore(now)) {
-                continue;   // already over, nothing to change
+                continue;
             }
 
             List<BookingRequest> requests = requestsBySlot.getOrDefault(slot.getId(), List.of());
@@ -193,10 +183,10 @@ public class RoomSlotGenerationService {
                 if (requests.isEmpty()) {
                     slotsToDelete.add(slot);
                 } else {
-                    slot.setFree(false);   // kept, because the rejected requests still point to it
+                    slot.setFree(false);
                 }
             } else if (!slot.isFree() && requests.stream().noneMatch(r -> r.getStatus() == BookingStatus.APPROVED)) {
-                slot.setFree(true);        // the class that blocked it is gone (a booked slot has an approved request)
+                slot.setFree(true);
             }
         }
         roomSlotRepository.deleteAll(slotsToDelete);
@@ -205,21 +195,18 @@ public class RoomSlotGenerationService {
     private int rejectOpenRequests(List<BookingRequest> requests) {
         List<BookingRequest> rejected = new ArrayList<>();
         for (BookingRequest request : requests) {
-            if (request.getStatus() != BookingStatus.REJECTED) {   // pending or approved
+            if (request.getStatus() != BookingStatus.REJECTED) {
                 request.administrativeReject(RejectionReason.ROOM_UNAVAILABLE);
                 rejected.add(request);
             }
         }
-        // the unanswered contribution requests of these bookings are declined too
         contributionAutoDeclineService.declinePendingFor(rejected.stream().map(BookingRequest::getId).toList());
-        // the students are told by email after the commit
         rejected.forEach(request -> eventPublisher.publishEvent(BookingResultEvent.from(request)));
         return rejected.size();
     }
 
     private List<RoomSlot> buildSlots(List<UniRoom> rooms, List<UniTakenTime> taken,
                                       LocalDate from, LocalDate to) {
-        // slots that are already in the db -> we do not create them again
         Set<SlotKey> existing = roomSlotRepository.findByDateBetween(from, to).stream()
                 .map(s -> new SlotKey(s.getRoom(), s.getDate(), s.getStartTime()))
                 .collect(Collectors.toSet());
@@ -235,7 +222,7 @@ public class RoomSlotGenerationService {
                     LocalTime end = start.plusHours(1);
 
                     if (!isTaken(taken, room.code(), day, start, end)
-                            && !existing.contains(new SlotKey(room.code(), day, start))) {  //checking for existence in booking abb db
+                            && !existing.contains(new SlotKey(room.code(), day, start))) {
                         result.add(new RoomSlot(room.code(), day, start, end));
                     }
                 }

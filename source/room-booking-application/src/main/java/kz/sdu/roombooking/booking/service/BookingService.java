@@ -123,10 +123,8 @@ public class BookingService {
             List<BookingRequest> rejected = rejectOtherPendingRequests(slot.getId(), bookingRequest.getId());
             List<Long> closedRequestIds = new ArrayList<>(rejected.stream().map(BookingRequest::getId).toList());
             closedRequestIds.add(bookingRequest.getId());
-            // nobody can contribute to these booking requests any more
             contributionAutoDeclineService.declinePendingFor(closedRequestIds);
 
-            // the emails are sent after the commit
             eventPublisher.publishEvent(BookingResultEvent.from(bookingRequest));
             rejected.forEach(request -> eventPublisher.publishEvent(BookingResultEvent.from(request)));
             log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
