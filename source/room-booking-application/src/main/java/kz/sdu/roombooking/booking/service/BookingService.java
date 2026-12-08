@@ -130,8 +130,7 @@ public class BookingService {
             log.info("booking request {} approved, slot {} taked ", bookingRequest.getId(),slot.getId());
         }
     }
-
-    // returns the requests that were rejected
+    
     private List<BookingRequest> rejectOtherPendingRequests(Long slotId, Long approvedRequestId) {
         List<BookingRequest> others = bookingRequestRepository
                 .findByRoomSlotIdAndStatus(slotId, BookingStatus.PENDING)
@@ -156,7 +155,6 @@ public class BookingService {
         });
     }
 
-    // the combination used by both "start booking" paths
     private void requireUserWithoutActiveRequest(Long userId) {
         requireUserId(userId);
         requireNoActiveRequest(userId);
